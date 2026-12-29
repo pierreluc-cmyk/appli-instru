@@ -70,6 +70,7 @@ input[type=range]:disabled::-webkit-slider-thumb{background:var(--soft)}
           <li><b>Glisse les curseurs</b> pour changer la consigne, l'ouverture de la vanne de sortie, le gain et le temps intégral.</li>
           <li><b>Manuel / Automatique</b> : en manuel, c'est toi qui fixes la sortie CO ; en automatique, c'est le régulateur.</li>
           <li><b>Vitesse ×4</b> accélère le temps, <b>Pause</b> fige la courbe pour la lire, <b>Réinitialiser</b> remet tout à 50&nbsp;%.</li>
+          <li>L'<b>échelle en pouces</b> sur le réservoir va de 0 à 60&nbsp;po (0 à 100&nbsp;% de l'échelle du LT) : 30&nbsp;po = 50&nbsp;% = 12&nbsp;mA.</li>
           <li>L'encadré orange te dit en direct ce qui se passe dans la boucle.</li>
           <li>Plus bas : méthodes de mesure, calculateur hydrostatique, convertisseur 4-20 mA, lexique et quiz.</li>
           <li>Sur tablette, tiens-la à l'horizontale pour voir le schéma et les commandes côte à côte.</li>
@@ -80,7 +81,7 @@ input[type=range]:disabled::-webkit-slider-thumb{background:var(--soft)}
         <ol class="acts">
           <li><b>Repérer</b>Touche chaque instrument et explique le chemin du signal, du LT jusqu'à la vanne LV.</li>
           <li><b>Être le régulateur</b>Passe en Manuel, mets HV à 70&nbsp;%, puis trouve la sortie CO qui garde le niveau stable. Note-la.</li>
-          <li><b>Changer la consigne</b>En Automatique, mets SP à 70&nbsp;%. Quel courant envoie le LT une fois stabilisé ?</li>
+          <li><b>Changer la consigne</b>En Automatique, mets SP à 70&nbsp;%. Lis le niveau en pouces sur le réservoir. Quel courant envoie le LT une fois stabilisé ?</li>
           <li><b>Perturbation</b>Touche « Perturbation : HV +25&nbsp;% ». Que fait la vanne LV et pourquoi ?</li>
           <li><b>P seul</b>Mets Ti au maximum (∞), réinitialise puis crée une perturbation. Note l'écart permanent.</li>
           <li><b>Mauvaise action</b>Choisis « Action directe ». Que fait le niveau ? Quelle action faut-il ?</li>
@@ -156,6 +157,7 @@ input[type=range]:disabled::-webkit-slider-thumb{background:var(--soft)}
         <line style="stroke:var(--sig)" id="spl" x1="200" x2="360" y1="214" y2="214" stroke-width="2" stroke-dasharray="5 4"/>
         <text id="spt" x="206" y="209" font-size="14" class="val">SP</text>
         <text x="280" y="372" font-size="15" text-anchor="middle">Réservoir TK-101</text>
+        <g id="ruler" aria-hidden="true"></g>
         <text id="lvltxt" x="280" y="300" font-size="26" font-weight="700" text-anchor="middle" fill="#fff" style="fill:#fff">50 %</text>
         <!-- vanne de régulation LV sur l'entrée -->
         <g class="ig" data-k="LV">
@@ -195,7 +197,7 @@ input[type=range]:disabled::-webkit-slider-thumb{background:var(--soft)}
     </div>
     <div class="card ctl">
       <div class="read">
-        <div><span>PV (niveau)</span><b id="rPV">50,0 %</b></div>
+        <div><span>PV (niveau)</span><b id="rPV">50,0 %</b><span id="rIN">30,0 po</span></div>
         <div><span>Signal LT</span><b id="rmA">12,00 mA</b></div>
         <div><span>Sortie CO</span><b id="rCO">34 %</b></div>
       </div>
@@ -377,7 +379,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- Rôles des instruments ---------- */
 const ROLES={
- LT:['LT-101 — Transmetteur de niveau','Instrument de terrain (cercle sans ligne). Il mesure la pression au fond du réservoir et la convertit en 4-20 mA proportionnel au niveau. Ici : échelle 0-100 % = 4-20 mA.','Vérifier : alimentation 24 V c.c. de la boucle, étalonnage du zéro (LRV) et de l\'échelle (URV).'],
+ LT:['LT-101 — Transmetteur de niveau','Instrument de terrain (cercle sans ligne). Il mesure la pression au fond du réservoir et la convertit en 4-20 mA proportionnel au niveau. Ici : 0 à 60 po (0-100 %) = 4-20 mA, soit 0,267 mA par pouce.','Vérifier : alimentation 24 V c.c. de la boucle, étalonnage du zéro (LRV) et de l\'échelle (URV).'],
  LIC:['LIC-101 — Indicateur-régulateur de niveau','Instrument monté au tableau ou dans le système de commande (cercle avec ligne). Il affiche la PV, compare à la consigne SP et calcule la sortie CO avec les actions P et I.','En manuel, l\'opérateur fixe la CO lui-même ; en automatique, c\'est l\'algorithme PI qui décide.'],
  LY:['LY-101 — Convertisseur I/P','Transforme le signal électrique 4-20 mA du régulateur en signal pneumatique 20-100 kPa (3-15 psi) pour l\'actionneur de la vanne.','Il a besoin d\'une alimentation d\'air d\'instrument propre et sèche (environ 140 kPa).'],
  LV:['LV-101 — Vanne de régulation','Élément final de commande. Son actionneur à membrane ouvre la vanne selon la pression reçue. FC = fermée sur manque d\'air : en cas de panne, le réservoir arrête de se remplir (sécurité contre le débordement).','Le pourcentage affiché est l\'ouverture réelle ; elle suit la CO avec un petit retard.'],
@@ -391,6 +393,12 @@ showRole('LT');
 
 /* ---------- Simulation ---------- */
 const S={h:50,pv:50,valve:34,co:34,I:0,sp:50,hv:50,kp:2,ti:10,auto:true,inv:true,run:true,spd:1,t:0,hist:[],last:0};
+const HMAX=60; /* hauteur utile du réservoir : 0 à 60 po = 0 à 100 % */
+{let g='';for(let po=0;po<=HMAX;po+=3){const y=345-262*po/HMAX,big=po%12===0,mid=po%6===0;
+ g+=`<line x1="${big?338:mid?344:349}" x2="357" y1="${y}" y2="${y}" style="stroke:var(--ink);stroke-width:${big?2:1.2}"/>`;
+ if(big)g+=`<text x="334" y="${y+4}" text-anchor="end" font-size="13" font-weight="700" style="fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:3px">${po}</text>`;}
+ g+=`<text x="352" y="76" text-anchor="end" font-size="12" style="fill:var(--soft)">po</text>`;
+ document.getElementById('ruler').innerHTML=g;}
 function tiVal(){return S.ti>60?Infinity:S.ti}
 function reset(){Object.assign(S,{h:50,pv:50,sp:50,hv:50,kp:2,ti:10,auto:true,inv:true,t:0,hist:[]});
  const e=0;S.co=S.valve=4*0+3*Math.sqrt(.5)*.5/4*100;S.I=S.co;
@@ -431,7 +439,7 @@ function render(){
  $('rPV').textContent=fr(S.pv)+' %';$('rmA').textContent=fr(mA,2)+' mA';$('rCO').textContent=Math.round(S.co)+' %';
  const wy=345-262*S.h/100;$('water').setAttribute('y',wy);$('water').setAttribute('height',345-wy);
  const sy=345-262*S.sp/100;$('spl').setAttribute('y1',sy);$('spl').setAttribute('y2',sy);$('spt').setAttribute('y',sy-5);
- const lt=$('lvltxt');lt.textContent=Math.round(S.h)+' %';lt.setAttribute('y',Math.min(335,Math.max(wy+30,120)));
+ const lt=$('lvltxt');lt.textContent=fr(S.h*HMAX/100)+' po';$('rIN').textContent='soit '+fr(S.pv*HMAX/100)+' po';lt.setAttribute('y',Math.min(335,Math.max(wy+30,120)));lt.setAttribute('x',265);
  lt.style.fill=S.h<12?'var(--ink)':'#fff';
  $('lvv').textContent=Math.round(S.valve)+' %';$('hvv').textContent=Math.round(S.hv)+' %';
  $('ltmA').textContent=fr(mA)+' mA';$('covtxt').textContent='CO '+Math.round(S.co)+' % · '+fr(4+16*S.co/100)+' mA';
