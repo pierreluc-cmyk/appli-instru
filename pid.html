@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schémas bloc et P&amp;ID</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atelier technique, clair, pour un élève du DEP qui apprend à lire les schémas
+   IDEA: une planche de plans d'instrumentation qu'on peut toucher pour la lire
+   PICTURE: le schéma bloc de la boucle (mesurer, comparer, corriger) puis le P&ID de la même boucle
+   COLOUR and TYPE: papier blanc, encre bleu-nuit, signal orange, eau bleue ; Barlow Condensed + Barlow
+   LAYOUT: mode d'emploi, schéma bloc, P&ID, décodeur de repères, symboles, quiz */
+:root{color-scheme:light;--bg:#f7f8f5;--paper:#ffffff;--ink:#14222d;--soft:#5b6b76;--line:#d5dcdf;--water:#2b86d6;--waterl:#cfe5f7;--sig:#e2620f;--sigl:#fff0e4;--ok:#1d8a4e;--bad:#c62828;--goodbg:#e6f5ec;--wrongbg:#fdeaea;--band:#14222d;--bandink:#e9f0f4}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e1820;--paper:#132230;--ink:#e4ecf1;--soft:#9fb2bf;--line:#2a3d4b;--water:#3c9be8;--waterl:#173a57;--sig:#ff8a3d;--sigl:#2a1d12;--ok:#43c47e;--bad:#ff5a5a;--goodbg:#123222;--wrongbg:#3a1616}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e1820;--paper:#132230;--ink:#e4ecf1;--soft:#9fb2bf;--line:#2a3d4b;--water:#3c9be8;--waterl:#173a57;--sig:#ff8a3d;--sigl:#2a1d12;--ok:#43c47e;--bad:#ff5a5a;--goodbg:#123222;--wrongbg:#3a1616}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Barlow,system-ui,sans-serif;overflow-x:hidden}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(28px,3.6vw,38px)}h3{font-size:22px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--soft);max-width:68ch;margin:0 0 1.1em}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.btn{min-height:44px;padding:8px 14px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;cursor:pointer;font:600 16px Barlow,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.btn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+svg text{font-family:"Barlow Condensed",Barlow,sans-serif}
+.hit{cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.guide{padding:0}
+.guide summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;min-height:56px;font:700 24px/1.1 "Barlow Condensed",sans-serif}
+.guide summary::-webkit-details-marker{display:none}
+.guide summary::after{content:"Masquer";font:600 15px Barlow,sans-serif;color:var(--sig)}
+.guide:not([open]) summary::after{content:"Afficher"}
+.gb{padding:0 18px 18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+.gb ul,.gb ol{margin:0;padding-left:1.2em}.gb li{margin:.25em 0}
+.gb h3{font-size:20px;color:var(--sig)}
+@media(max-width:820px){.gb{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-bottom:8px"><div class="wrap">
+  <h1>Lire une boucle : schéma bloc et schéma P&amp;ID</h1>
+  <p class="lead">La même boucle de régulation se dessine de deux façons. Le schéma bloc montre <b>ce que fait</b> chaque partie ; le schéma P&amp;ID montre <b>quels instruments</b> sont installés et comment ils sont reliés.</p>
+  <details class="card guide" open>
+    <summary>Mode d'emploi</summary>
+    <div class="gb">
+      <div><h3>Comment l'utiliser</h3><ul>
+        <li><b>Touche un bloc</b> ou un instrument pour lire son explication.</li>
+        <li>Choisis l'exemple <b>Niveau</b> ou <b>Température</b> : les blocs changent, la logique reste la même.</li>
+        <li><b>Boucle ouverte</b> coupe la mesure pour voir ce qui arrive sans retour d'information.</li>
+        <li>Le <b>décodeur</b> explique n'importe quel repère ISA (ex. LIC-101, PDT-205, LSHH-104).</li>
+        <li>Termine avec le quiz au bas de la page.</li>
+      </ul></div>
+      <div><h3>À faire</h3><ol>
+        <li>Nomme les trois étapes de toute boucle : mesurer, comparer, corriger.</li>
+        <li>Place chaque instrument du P&amp;ID dans un bloc du schéma bloc.</li>
+        <li>Décode cinq repères et explique chaque lettre.</li>
+        <li>Identifie les types de lignes de signal du P&amp;ID.</li>
+        <li>Réponds au quiz et vise 8 sur 10.</li>
+      </ol></div>
+    </div>
+  </details>
+</div></section>
+
+<style>
+.blk{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.fig1{padding:8px}.fig1 svg{display:block;width:100%;height:auto}
+.box{fill:var(--paper);stroke:var(--ink);stroke-width:2}
+.hit:hover .box,.hit.sel .box{stroke:var(--sig);stroke-width:3;fill:var(--sigl)}
+.reg{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:6 5}
+.ar{stroke:var(--ink);stroke-width:2;fill:none}
+.flow{stroke:var(--sig);stroke-width:3;fill:none;stroke-dasharray:8 14;animation:fl 1.2s linear infinite;opacity:.9}
+@keyframes fl{to{stroke-dashoffset:-44}}
+.cut .fb{opacity:.18}.cut .flowfb{display:none}
+.tb{font-size:17px;font-weight:700;fill:var(--ink)}.ts{font-size:14px;fill:var(--soft)}.tl{font-size:14px;fill:var(--ink)}
+.stp{fill:var(--sig)}.stpt{fill:#fff;font-weight:700;font-size:14px}
+.side{padding:16px 18px}.side p{max-width:80ch}.side h3{color:var(--sig)}.side p{margin:.35em 0}
+.man{margin-top:18px;padding:16px}.man h3{color:var(--sig)}
+.mg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.mg div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15.5px}.mg b{display:block;font:700 19px "Barlow Condensed",sans-serif}
+@media(max-width:600px){.mg{grid-template-columns:minmax(0,1fr)}}
+.voc{margin-top:18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.voc div{background:var(--paper);padding:14px}.voc b{display:block;font:700 20px "Barlow Condensed",sans-serif;color:var(--sig)}
+.voc p{margin:.2em 0 0;font-size:15px}
+@media(max-width:900px){.blk{grid-template-columns:minmax(0,1fr)}.voc{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.voc{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="wrap">
+  <h2>1. Le schéma bloc : mesurer, comparer, corriger</h2>
+  <p class="lead">Le régulateur est au centre. D'un côté, il reçoit la <b>mesure</b> ; de l'autre, il commande l'<b>élément correcteur</b>. Le procédé ferme la boucle : ce que fait l'élément correcteur change le procédé, et la mesure le voit.</p>
+  <div class="row" style="margin-bottom:12px" role="group" aria-label="Exemple">
+    <button class="btn on" id="exN">Exemple : niveau</button><button class="btn" id="exT">Exemple : température</button>
+    <button class="btn" id="bDet">Schéma détaillé</button>
+    <button class="btn" id="bOpen">Boucle ouverte</button>
+  </div>
+  <div class="blk">
+    <div class="card fig1"><svg id="bloc" viewBox="0 0 900 340" role="img" aria-label="Schéma bloc d'une boucle de régulation">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10Z" style="fill:var(--ink)"/></marker></defs>
+      <path class="flow" d="M70 150 H888"/><path class="flow flowfb" d="M850 150 V290 H148 V170"/><rect class="reg" x="108" y="92" width="270" height="118" rx="8"/>
+      <text x="372" y="84" text-anchor="end" class="tb" style="fill:var(--soft)">Régulateur</text>
+      <!-- consigne -->
+      <text x="14" y="140" class="tl">Consigne</text><text x="14" y="158" class="ts">(SP)</text>
+      <path class="ar" d="M70 150 H130" marker-end="url(#ah)"/>
+      <!-- comparateur -->
+      <g class="hit" data-k="CMP"><circle cx="148" cy="150" r="17" class="box"/><path d="M136 138 L160 162 M160 138 L136 162" style="stroke:var(--ink);stroke-width:2"/>
+      <text x="120" y="134" class="tb">+</text><text x="158" y="190" class="tb">−</text></g>
+      <text x="200" y="140" class="ts" text-anchor="middle">Erreur</text>
+      <path class="ar" d="M166 150 H222" marker-end="url(#ah)"/>
+      <g class="hit" data-k="CAL"><rect x="224" y="122" width="132" height="56" rx="6" class="box"/><text x="290" y="148" text-anchor="middle" class="tb">Calculs</text><text id="tCAL" x="290" y="168" text-anchor="middle" class="ts">LIC-101 (PI)</text></g>
+      <text x="410" y="140" class="ts" text-anchor="middle">Sortie (CO)</text>
+      <path class="ar" d="M356 150 H456" marker-end="url(#ah)"/>
+      <g class="hit" data-k="EC"><rect x="458" y="118" width="160" height="64" rx="6" class="box"/><text x="538" y="146" text-anchor="middle" class="tb">Élément correcteur</text><text id="tEC" x="538" y="167" text-anchor="middle" class="ts">LY-101 + vanne LV-101</text></g>
+      <path class="ar" d="M618 150 H662" marker-end="url(#ah)"/>
+      <g class="hit" data-k="PRO"><rect x="664" y="118" width="150" height="64" rx="6" class="box"/><text x="739" y="146" text-anchor="middle" class="tb">Procédé</text><text id="tPRO" x="739" y="167" text-anchor="middle" class="ts">Réservoir TK-101</text></g>
+      <path class="ar" d="M814 150 H888" marker-end="url(#ah)"/>
+      <text id="tGR" x="886" y="140" text-anchor="end" class="ts">Niveau</text>
+      <!-- perturbation -->
+      <g class="hit" data-k="PER"><path class="ar" d="M739 40 V116" marker-end="url(#ah)" style="stroke:var(--bad)"/><text x="739" y="30" text-anchor="middle" class="tl" style="fill:var(--bad);font-weight:700">Perturbation</text><text id="tPER" x="750" y="70" class="ts">débit de sortie</text></g>
+      <!-- retour -->
+      <g class="fb"><path class="ar" d="M850 150 V290 H620" marker-end="url(#ah)"/>
+      <g class="hit" data-k="MES"><rect x="458" y="262" width="160" height="56" rx="6" class="box"/><text x="538" y="287" text-anchor="middle" class="tb">Mesure</text><text id="tMES" x="538" y="307" text-anchor="middle" class="ts">Transmetteur LT-101</text></g>
+      <path class="ar" d="M458 290 H148 V170" marker-end="url(#ah)"/>
+      <text x="160" y="250" class="tl">Mesure (PV)</text><text x="160" y="268" class="ts">4-20 mA</text></g>
+      <!-- flux animés -->
+      
+      <!-- étapes -->
+      <g><circle cx="538" cy="246" r="13" class="stp"/><text x="538" y="251" text-anchor="middle" class="stpt">1</text><text x="556" y="251" class="tl" style="font-weight:700">Mesurer</text></g>
+      <g><circle cx="148" cy="64" r="13" class="stp"/><text x="148" y="69" text-anchor="middle" class="stpt">2</text><text x="166" y="69" class="tl" style="font-weight:700">Comparer</text></g>
+      <g><circle cx="538" cy="96" r="13" class="stp"/><text x="538" y="101" text-anchor="middle" class="stpt">3</text><text x="556" y="101" class="tl" style="font-weight:700">Corriger</text></g>
+    </svg>
+    <svg id="bloc2" viewBox="0 0 900 370" role="img" aria-label="Schéma bloc détaillé avec chaîne de mesure et chaîne d'action" style="display:none">
+      <path class="flow" d="M70 150 H890"/><path class="flow flowfb" d="M890 150 V300 H148 V170"/><rect class="reg" x="108" y="92" width="262" height="118" rx="8"/>
+      <text x="364" y="84" text-anchor="end" class="tb" style="fill:var(--soft)">Régulateur</text>
+      <text x="14" y="140" class="tl">Consigne</text><text x="14" y="158" class="ts">(SP)</text>
+      <path class="ar" d="M70 150 H130" marker-end="url(#ah)"/>
+      <g class="hit" data-k="CMP"><circle cx="148" cy="150" r="17" class="box"/><path d="M136 138 L160 162 M160 138 L136 162" style="stroke:var(--ink);stroke-width:2"/><text x="120" y="134" class="tb">+</text><text x="158" y="190" class="tb">−</text></g>
+      <path class="ar" d="M166 150 H218" marker-end="url(#ah)"/>
+      <g class="hit" data-k="CAL"><rect x="220" y="122" width="132" height="56" rx="6" class="box"/><text x="286" y="148" text-anchor="middle" class="tb">Calculs</text><text id="tCAL2" x="286" y="168" text-anchor="middle" class="ts">LIC-101 (PI)</text></g>
+      <path class="ar" d="M352 150 H418" marker-end="url(#ah)"/><text x="386" y="140" class="ts" text-anchor="middle">Sortie</text>
+      <text x="575" y="96" text-anchor="middle" class="tl" style="font-weight:700;fill:var(--water)">Chaîne d'action</text>
+      <path d="M420 104 H730" style="stroke:var(--water);stroke-width:2"/>
+      <g class="hit" data-k="PRE"><rect x="420" y="118" width="140" height="64" rx="6" class="box" style="stroke:var(--water)"/><text x="490" y="146" text-anchor="middle" class="tb">Préactionneur</text><text id="tPRE" x="490" y="167" text-anchor="middle" class="ts">Convertisseur I/P</text></g>
+      <path class="ar" d="M560 150 H586" marker-end="url(#ah)"/>
+      <g class="hit" data-k="ACT"><rect x="590" y="118" width="140" height="64" rx="6" class="box" style="stroke:var(--water)"/><text x="660" y="146" text-anchor="middle" class="tb">Actionneur</text><text id="tACT" x="660" y="167" text-anchor="middle" class="ts">Vanne LV-101</text></g>
+      <path class="ar" d="M730 150 H752" marker-end="url(#ah)"/>
+      <g class="hit" data-k="PRO"><rect x="754" y="118" width="120" height="64" rx="6" class="box"/><text x="814" y="146" text-anchor="middle" class="tb">Procédé</text><text id="tPRO2" x="814" y="167" text-anchor="middle" class="ts">TK-101</text></g>
+      <g class="hit" data-k="PER"><path class="ar" d="M814 40 V116" marker-end="url(#ah)" style="stroke:var(--bad)"/><text x="814" y="30" text-anchor="middle" class="tl" style="fill:var(--bad);font-weight:700">Perturbation</text></g>
+      <g class="fb"><path class="ar" d="M874 150 H890 V300 H732" marker-end="url(#ah)"/>
+      <g class="hit" data-k="CAP"><rect x="590" y="270" width="140" height="60" rx="6" class="box" style="stroke:#c62828"/><text x="660" y="296" text-anchor="middle" class="tb">Capteur</text><text id="tCAP" x="660" y="316" text-anchor="middle" class="ts">Cellule de pression</text></g>
+      <path class="ar" d="M590 300 H562" marker-end="url(#ah)"/>
+      <g class="hit" data-k="TRA"><rect x="420" y="270" width="140" height="60" rx="6" class="box" style="stroke:#c62828"/><text x="490" y="296" text-anchor="middle" class="tb">Transmetteur</text><text id="tTRA" x="490" y="316" text-anchor="middle" class="ts">LT-101, 4-20 mA</text></g>
+      <path class="ar" d="M420 300 H148 V170" marker-end="url(#ah)"/><text x="160" y="250" class="tl">Mesure (PV)</text></g>
+      <text x="575" y="356" text-anchor="middle" class="tl" style="font-weight:700;fill:#c62828">Chaîne de mesure</text>
+      
+      <g><circle cx="148" cy="64" r="13" class="stp"/><text x="148" y="69" text-anchor="middle" class="stpt">2</text><text x="166" y="69" class="tl" style="font-weight:700">Comparer</text></g>
+      <g><circle cx="420" cy="64" r="13" class="stp"/><text x="420" y="69" text-anchor="middle" class="stpt">3</text><text x="438" y="69" class="tl" style="font-weight:700">Corriger</text></g>
+      <g><circle cx="300" cy="300" r="13" class="stp"/><text x="300" y="305" text-anchor="middle" class="stpt">1</text><text x="318" y="290" class="tl" style="font-weight:700">Mesurer</text></g>
+    </svg></div>
+    <div class="card side" id="bside"></div>
+  </div>
+  <div class="man card">
+    <h3>Avant l'automatique : la régulation manuelle</h3>
+    <p style="margin:0 0 10px;color:var(--soft)">Un opérateur doit garder le niveau d'un réservoir constant avec une vanne manuelle. Il fait lui-même les trois étapes :</p>
+    <div class="mg">
+      <div><b>1. Mesure</b>Ses yeux lisent l'indicateur de niveau.</div>
+      <div><b>2. Comparaison</b>Son cerveau compare la lecture au niveau demandé.</div>
+      <div><b>3. Correction</b>Sa main ouvre ou ferme la vanne.</div>
+    </div>
+    <p style="margin:10px 0 0">C'est répétitif et source d'erreurs, surtout si la demande change vite. Le régulateur fait le même travail, sans arrêt, 24 heures sur 24 : le transmetteur remplace les yeux, le régulateur remplace le cerveau, la vanne motorisée remplace la main.</p>
+  </div>
+  <div class="voc">
+    <div><b>Consigne (SP)</b><p>La valeur désirée. <i>Set Point</i> ou <i>Set Value</i> (SV sur l'OMRON).</p></div>
+    <div><b>Mesure (PV)</b><p>La valeur réelle du procédé, lue par l'instrument de mesure. <i>Process Value</i>.</p></div>
+    <div><b>Erreur (écart)</b><p>La différence entre la consigne et la mesure : e = SP − PV.</p></div>
+    <div><b>Sortie (CO ou MV)</b><p>Le signal que le régulateur envoie à l'élément correcteur, souvent 4-20 mA.</p></div>
+    <div><b>Grandeur réglée</b><p>Ce qu'on veut garder constant : le niveau, la température…</p></div>
+    <div><b>Grandeur réglante</b><p>Ce que l'élément correcteur fait varier : un débit, une puissance de chauffe…</p></div>
+    <div><b>Perturbation</b><p>Tout ce qui fait bouger la grandeur réglée sans qu'on le veuille.</p></div>
+    <div><b>Préactionneur</b><p>Adapte la sortie du régulateur pour l'actionneur : convertisseur I/P, relais statique.</p></div>
+  </div>
+</div></section>
+
+<style>
+.pid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.fig2{padding:8px}.fig2 svg{display:block;width:100%;height:auto}
+.pp{stroke:var(--ink);stroke-width:5;fill:none}
+.pc{stroke:var(--ink);stroke-width:1.6;fill:none}
+.pe{stroke:var(--sig);stroke-width:2;fill:none;stroke-dasharray:8 5}
+.pn{stroke:var(--water);stroke-width:2;fill:none}
+.bub{fill:var(--paper);stroke:var(--ink);stroke-width:2}
+.hit:hover .bub,.hit.sel .bub,.hit:hover .vb,.hit.sel .vb{stroke:var(--sig);stroke-width:3}
+.vb{fill:var(--paper);stroke:var(--ink);stroke-width:2.2}
+.tg{font-size:14px;font-weight:700;fill:var(--ink)}.tn{font-size:13px;fill:var(--ink)}
+.hitl{stroke:transparent;stroke-width:18;fill:none;cursor:pointer}
+.map{margin-top:18px}
+.map table{border-collapse:collapse;width:100%}.map th,.map td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.map th{font-family:"Barlow Condensed",sans-serif;font-size:17px}
+.map td:first-child{font-weight:700;color:var(--sig);white-space:nowrap}
+@media(max-width:900px){.pid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.map thead{display:none}.map tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.map td{border:0;padding:2px 0}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>2. Le schéma P&amp;ID de la même boucle</h2>
+  <p class="lead">P&amp;ID veut dire <i>Piping and Instrumentation Diagram</i>, en français schéma de tuyauterie et d'instrumentation (schéma TI). Les symboles suivent la norme ANSI/ISA-5.1. Touche les instruments, les vannes et les lignes.</p>
+  <div class="pid">
+    <div class="card fig2"><svg id="pidsvg" viewBox="0 0 900 470" role="img" aria-label="Schéma P&ID d'une boucle de niveau">
+      <!-- ligne d'alimentation -->
+      <path class="pp" d="M10 110 H300"/><text x="12" y="96" class="tn">Eau d'alimentation</text>
+      <path class="hitl hit" data-k="LPROC" d="M10 110 H128"/>
+      <!-- LV -->
+      <g class="hit" data-k="LV"><path class="vb" d="M128 97 L128 123 L150 110 Z M172 97 L172 123 L150 110 Z"/><path d="M150 110 V88" style="stroke:var(--ink);stroke-width:2.2"/><path class="vb" d="M131 88 A19 17 0 0 1 169 88 Z"/>
+      <text x="150" y="146" text-anchor="middle" class="tn">LV-101</text><text x="176" y="84" class="tn" style="font-weight:700">FC</text></g>
+      <!-- signal pneumatique LY -> LV -->
+      <path class="pc" d="M150 54 V71"/><path class="pc" d="M143 60 L151 56 M143 66 L151 62" style="stroke-width:1.6"/>
+      <path class="hitl hit" data-k="LPNEU" d="M150 54 V71"/>
+      <g class="hit" data-k="LY"><circle cx="150" cy="32" r="21" class="bub"/><text x="150" y="31" text-anchor="middle" class="tg">LY</text><text x="150" y="45" text-anchor="middle" class="tn">101</text></g>
+      <!-- signal électrique LIC -> LY -->
+      <path class="pe" d="M171 32 H579"/><text x="375" y="24" text-anchor="middle" class="tn" style="fill:var(--sig)">sortie 4-20 mA</text>
+      <path class="hitl hit" data-k="LELEC" d="M171 32 H579"/>
+      <g class="hit" data-k="LIC"><circle cx="600" cy="32" r="21" class="bub"/><line x1="579" y1="32" x2="621" y2="32" style="stroke:var(--ink);stroke-width:2"/><text x="600" y="27" text-anchor="middle" class="tg">LIC</text><text x="600" y="47" text-anchor="middle" class="tn">101</text></g>
+      <!-- réservoir -->
+      <g class="hit" data-k="TK"><rect x="300" y="80" width="140" height="300" rx="10" style="fill:var(--paper);stroke:var(--ink);stroke-width:3"/>
+      <rect x="303" y="200" width="134" height="177" rx="6" style="fill:var(--waterl)"/><path d="M303 200 H437" style="stroke:var(--water);stroke-width:2"/>
+      <text x="370" y="300" text-anchor="middle" class="tg">TK-101</text></g>
+      <!-- LSHH -->
+      <path class="pc" d="M440 120 H477"/>
+      <g class="hit" data-k="LSHH"><circle cx="500" cy="120" r="23" class="bub"/><text x="500" y="118" text-anchor="middle" class="tg" style="font-size:12.5px">LSHH</text><text x="500" y="133" text-anchor="middle" class="tn">104</text></g>
+      <!-- LG -->
+      <path class="pc" d="M300 250 H262"/>
+      <g class="hit" data-k="LG"><circle cx="240" cy="250" r="21" class="bub"/><text x="240" y="249" text-anchor="middle" class="tg">LG</text><text x="240" y="263" text-anchor="middle" class="tn">105</text></g>
+      <!-- LT -->
+      <path class="pc" d="M440 350 H600 V272"/><path class="hitl hit" data-k="LRAC" d="M440 350 H600 V272"/>
+      <g class="hit" data-k="LT"><circle cx="600" cy="250" r="21" class="bub"/><text x="600" y="249" text-anchor="middle" class="tg">LT</text><text x="600" y="263" text-anchor="middle" class="tn">101</text></g>
+      <path class="pe" d="M600 229 V53"/><text x="608" y="146" class="tn" style="fill:var(--sig)">mesure 4-20 mA</text>
+      <path class="hitl hit" data-k="LELEC" d="M600 229 V53"/>
+      <!-- sortie -->
+      <path class="pp" d="M370 380 V420 H480"/><path class="pp" d="M520 420 H880"/>
+      <path class="hitl hit" data-k="LPROC" d="M640 420 H880"/>
+      <g class="hit" data-k="P"><circle cx="500" cy="420" r="20" class="vb"/><path d="M490 408 L516 420 L490 432 Z" style="fill:var(--ink)"/><text x="500" y="458" text-anchor="middle" class="tn">P-101</text></g>
+      <g class="hit" data-k="HV"><path class="vb" d="M578 408 L578 432 L600 420 Z M622 408 L622 432 L600 420 Z"/><path d="M600 420 V398 M590 398 H610" style="stroke:var(--ink);stroke-width:2.2"/><text x="600" y="458" text-anchor="middle" class="tn">HV-102</text></g>
+      <path class="pc" d="M700 420 V381"/>
+      <g class="hit" data-k="PI"><circle cx="700" cy="360" r="21" class="bub"/><text x="700" y="359" text-anchor="middle" class="tg">PI</text><text x="700" y="373" text-anchor="middle" class="tn">103</text></g>
+      <g class="hit" data-k="FE"><path d="M786 404 V436 M794 404 V436" style="stroke:var(--ink);stroke-width:3"/><text x="790" y="458" text-anchor="middle" class="tn">FE-107</text></g>
+      <path class="pc" d="M790 404 V381"/>
+      <g class="hit" data-k="FT"><circle cx="790" cy="360" r="21" class="bub"/><text x="790" y="359" text-anchor="middle" class="tg">FT</text><text x="790" y="373" text-anchor="middle" class="tn">107</text></g>
+      <path class="pe" d="M811 360 H880"/><text x="850" y="350" text-anchor="middle" class="tn" style="fill:var(--sig)">vers SNCC</text>
+      <text x="880" y="408" text-anchor="end" class="tn">Vers procédé</text>
+    </svg></div>
+    <div class="card side" id="pside"></div>
+  </div>
+  <div class="card map" style="padding:16px">
+    <h3>Du schéma bloc au P&amp;ID</h3>
+    <table><thead><tr><th>Bloc</th><th>Boucle de niveau (P&amp;ID ci-dessus)</th><th>Boucle de température (labo OMRON)</th></tr></thead>
+    <tbody>
+      <tr><td>Mesure</td><td>LT-101, transmetteur de niveau 4-20 mA</td><td>Thermocouple ou sonde Pt100 raccordé à l'entrée du régulateur</td></tr>
+      <tr><td>Régulateur</td><td>LIC-101 (comparaison + calculs PI)</td><td>OMRON E5AN-H : affiche PV et SV, calcule la sortie</td></tr>
+      <tr><td>Préactionneur</td><td>LY-101, convertisseur I/P 4-20 mA → 20-100 kPa</td><td>Relais statique commandé par la sortie du régulateur</td></tr>
+      <tr><td>Élément correcteur</td><td>LV-101, vanne de régulation sur l'entrée</td><td>Élément chauffant (ou lampes)</td></tr>
+      <tr><td>Procédé</td><td>Réservoir TK-101</td><td>L'air de l'enceinte à chauffer</td></tr>
+      <tr><td>Perturbation</td><td>Ouverture de HV-102 (demande en aval)</td><td>Porte ouverte, air froid, température ambiante</td></tr>
+    </tbody></table>
+  </div>
+</div></section>
+
+<style>
+.sigs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.sigs .card{padding:16px}.sigs h3{font-size:20px}
+.sigs ul{margin:.3em 0 0;padding-left:1.1em}.sigs li{margin:.2em 0;font-variant-numeric:tabular-nums}
+@media(max-width:820px){.sigs{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Les signaux standards</h2>
+  <p class="lead">Pour que les instruments de fabricants différents se comprennent, les signaux entre eux sont normalisés. En industrie, les plus fréquents sont le <b>4-20 mA</b> et l'air à <b>3-15 psi</b>.</p>
+  <div class="sigs">
+    <div class="card"><h3>Pneumatiques</h3><ul><li>3 à 15 psi</li><li>20 à 100 kPa</li><li>0,2 à 1,0 bar</li></ul><p style="font-size:15px;color:var(--soft);margin:.6em 0 0">Utilisés entre le convertisseur I/P et la vanne.</p></div>
+    <div class="card"><h3>Électriques analogiques</h3><ul><li>Courant : <b>4 à 20 mA</b>, 1 à 5 mA, 10 à 50 mA</li><li>Tension : 0 à 10 V, 1 à 5 V, 0 à 5 V</li></ul><p style="font-size:15px;color:var(--soft);margin:.6em 0 0">Le 4-20 mA résiste bien aux parasites, va loin sur deux fils et révèle un fil coupé (moins de 4 mA).</p></div>
+    <div class="card"><h3>Numériques</h3><ul><li>HART (superposé au 4-20 mA)</li><li>RS-232, RS-485</li><li>Modbus, Ethernet</li></ul><p style="font-size:15px;color:var(--soft);margin:.6em 0 0">De plus en plus courants avec les instruments intelligents et les automates.</p></div>
+  </div>
+</div></section>
+
+<style>
+.dark{background:var(--band);color:var(--bandink)}
+.dec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:start}
+.dec input{width:100%;min-height:52px;font:700 26px "Barlow Condensed",sans-serif;letter-spacing:.04em;padding:8px 14px;border-radius:10px;border:2px solid #36505f;background:#0f1c26;color:#fff;text-transform:uppercase}
+.dec .ex{margin-top:10px}.dec .ex .btn{background:transparent;color:var(--bandink);border-color:#36505f;min-height:40px;padding:6px 12px}
+.out{background:#0f1c26;border-radius:12px;padding:16px}
+.letters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.lt{border:1.5px solid #36505f;border-radius:10px;padding:8px 12px;min-width:110px}
+.lt b{display:block;font:700 34px/1 "Barlow Condensed",sans-serif;color:#ffb37f}
+.lt span{font-size:14px;color:#cfdbe3}
+.out p{margin:.3em 0}.out .sum{font-size:18px;font-weight:600}
+.lists{margin-top:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.lists table{border-collapse:collapse;width:100%;font-size:15px}.lists td{padding:6px 8px;border-bottom:1px solid #2b4352;vertical-align:top}
+.lists td:first-child{font:700 20px "Barlow Condensed",sans-serif;color:#ffb37f;width:2.2em}
+@media(max-width:860px){.dec,.lists{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band dark"><div class="wrap">
+  <h2>3. Décoder un repère d'instrument</h2>
+  <p class="lead" style="color:#a9bac6">Un repère ISA se lit de gauche à droite : la <b>première lettre</b> dit ce qu'on mesure, les <b>lettres suivantes</b> disent ce que fait l'instrument, et le <b>numéro</b> identifie la boucle. Tous les instruments d'une même boucle portent le même numéro.</p>
+  <div class="dec">
+    <div>
+      <label for="tag" style="font-weight:600;display:block;margin-bottom:6px">Écris un repère</label>
+      <input id="tag" value="LIC-101" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <div class="row ex" id="exs"></div>
+    </div>
+    <div class="out" id="out" aria-live="polite"></div>
+  </div>
+  <div class="lists">
+    <div><h3>Première lettre : la variable mesurée</h3><table id="t1"></table></div>
+    <div><h3>Lettres suivantes : la fonction</h3><table id="t2"></table>
+      <p style="color:#a9bac6;font-size:15px;margin-top:10px">Modificateurs de première lettre : D = différentiel, F = rapport, J = scrutation, Q = totalisation, S = sécurité (PSV). Modificateurs à la fin : H = haut, L = bas, HH = très haut, LL = très bas.</p></div>
+  </div>
+</div></section>
+
+<style>
+.sym{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:1100px){.sym{grid-template-columns:minmax(0,1fr)}}
+.sym .card{padding:16px}
+.bt{border-collapse:collapse;width:100%}.bt th,.bt td{padding:6px;text-align:center;border-bottom:1px solid var(--line);font-size:14px}
+.bt th{font-family:"Barlow Condensed",sans-serif;font-size:15px}.bt td:first-child{text-align:left;font-weight:600}
+.bt svg{width:56px;height:56px}
+.ln{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 12px;align-items:center}
+.ln svg{width:150px;height:26px}.ln span{font-size:15px}
+.vl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+.vl div{border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;font-size:14px}
+.vl svg{width:80px;height:64px;display:block;margin:0 auto 4px}
+@media(max-width:900px){.sym{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.vl{grid-template-columns:repeat(2,minmax(0,1fr))}.bt svg{width:44px;height:44px}}
+</style>
+<section class="band"><div class="wrap">
+  <h2>4. Les symboles à connaître</h2>
+  <div class="sym">
+    <div class="card"><h3>Les bulles : où est l'instrument ?</h3>
+      <p style="margin:0 0 8px;color:var(--soft);font-size:15px">La forme dit le type d'appareil ; la ligne au centre dit où l'opérateur y a accès.</p>
+      <div style="overflow-x:auto"><table class="bt" id="bt"></table></div></div>
+    <div class="card"><h3>Les lignes</h3><div class="ln" id="ln"></div>
+      <h3 style="margin-top:16px">Les vannes</h3><div class="vl" id="vl"></div>
+      <h3 style="margin-top:16px">Alimentations</h3>
+      <p style="font-size:15px;margin:0">Une ligne continue avec une abréviation : <b>ES</b> électrique, <b>AS</b> air, <b>HS</b> hydraulique, <b>WS</b> eau, <b>SS</b> vapeur, <b>GS</b> gaz.</p>
+      <h3 style="margin-top:16px">Fonctions des relais (lettre Y)</h3>
+      <p style="font-size:15px;margin:0">Un petit carré à côté de la bulle précise le calcul : <b>Σ</b> additionner, <b>Δ</b> soustraire, <b>AVG</b> moyenne, <b>×</b> multiplier, <b>÷</b> diviser, <b>√</b> racine carrée, <b>&gt;</b> plus grand, <b>&lt;</b> plus petit, <b>I/P</b> courant → pression.</p>
+      <p style="font-size:15px;margin:10px 0 0">Position sur manque d'air ou d'énergie : <b>FC</b> fermée, <b>FO</b> ouverte, <b>FL</b> reste en place, <b>FI</b> indéterminée.</p></div>
+  </div>
+</div></section>
+
+<style>
+.exo{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.exo .fig2{padding:8px}
+.xb.ok .bub,.xb.ok .vb{stroke:var(--ok);stroke-width:3.5}.xb.no .bub,.xb.no .vb{stroke:var(--bad);stroke-width:3.5}
+.pick{padding:16px}.pick h3{color:var(--sig)}.pick .grp{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.pick .btn{min-height:40px;padding:6px 10px;font-size:15px}
+.res{margin-top:10px;font-weight:600}
+.sigq{margin-top:16px;padding:16px}
+@media(max-width:900px){.exo{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Exercice : lis le schéma d'une boucle de débit</h2>
+  <p class="lead">Une pompe envoie de l'eau dans une conduite. Un tube de Venturi sert de capteur, et le régulateur garde le débit constant avec une vanne pneumatique. <b>Touche chaque instrument</b>, puis choisis son rôle et son emplacement. Touche « Vérifier » quand tu as fini.</p>
+  <div class="exo">
+    <div class="card fig2"><svg id="xsvg" viewBox="0 0 900 370" role="img" aria-label="Schéma de principe d'une boucle de débit">
+      <text x="12" y="246" class="tn" style="font-weight:700">WS</text>
+      <path class="pp" d="M10 260 H98"/><circle cx="120" cy="260" r="22" class="vb"/><path d="M110 247 L138 260 L110 273 Z" style="fill:var(--ink)"/><text x="120" y="300" text-anchor="middle" class="tn">Pompe</text>
+      <path class="pp" d="M142 260 H276"/><path class="pp" d="M324 260 H536"/><path class="pp" d="M584 260 H890"/>
+      <text x="430" y="248" text-anchor="middle" class="tn">Conduite de fluide</text><text x="888" y="248" text-anchor="end" class="tn">Vers procédé</text>
+      <g class="hit xb" data-x="FE"><path class="vb" d="M276 246 L300 254 L324 246 V274 L300 266 L276 274 Z"/><text x="300" y="236" text-anchor="middle" class="tn" style="font-weight:700">FE-37</text></g>
+      <path class="pc" d="M300 274 V308"/>
+      <g class="hit xb" data-x="FT"><circle cx="300" cy="330" r="22" class="bub"/><text x="300" y="328" text-anchor="middle" class="tg">FT</text><text x="300" y="342" text-anchor="middle" class="tn">37</text></g>
+      <path class="pe" d="M322 330 H760 V122"/>
+      <g class="hit xb" data-x="FCV"><path class="vb" d="M536 247 L536 273 L560 260 Z M584 247 L584 273 L560 260 Z"/><path d="M560 260 V238" style="stroke:var(--ink);stroke-width:2.2"/><path class="vb" d="M541 238 A19 17 0 0 1 579 238 Z"/><text x="596" y="232" class="tn" style="font-weight:700">FCV-37</text></g>
+      <path class="pc" d="M560 192 V221"/><path class="pc" d="M553 200 L561 196 M553 206 L561 202 M553 214 L561 210" style="stroke-width:1.6"/>
+      <g class="hit xb" data-x="FY"><circle cx="560" cy="170" r="22" class="bub"/><text x="560" y="168" text-anchor="middle" class="tg">FY</text><text x="560" y="182" text-anchor="middle" class="tn">37</text><text x="588" y="158" class="tn">I/P</text></g>
+      <path class="pe" d="M738 100 H560 V148"/>
+      <g class="hit xb" data-x="FIC"><circle cx="760" cy="100" r="22" class="bub"/><line x1="738" y1="100" x2="782" y2="100" style="stroke:var(--ink);stroke-width:2"/><text x="760" y="95" text-anchor="middle" class="tg">FIC</text><text x="760" y="115" text-anchor="middle" class="tn">37</text></g>
+      <path class="pc" d="M760 78 V52"/><circle cx="760" cy="65" r="4" style="fill:var(--paper);stroke:var(--ink);stroke-width:1.6"/>
+      <g class="hit xb" data-x="FR"><circle cx="760" cy="30" r="22" class="bub"/><line x1="738" y1="30" x2="782" y2="30" style="stroke:var(--ink);stroke-width:2"/><text x="760" y="25" text-anchor="middle" class="tg">FR</text><text x="760" y="45" text-anchor="middle" class="tn">37</text></g>
+    </svg></div>
+    <div class="card pick" id="pick"></div>
+  </div>
+  <div class="card sigq"><h3>Quels types de signaux sont présents dans cette boucle ?</h3>
+    <p style="margin:0 0 8px;color:var(--soft);font-size:15px">Touche tous ceux que tu vois, puis vérifie.</p>
+    <div class="row" id="sigbtns"></div><div class="res" id="sigres"></div></div>
+</div></section>
+
+<style>
+.quiz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.q{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px}
+.q p{margin:0 0 10px;font-weight:600}.q .opts{display:grid;gap:8px}.q .btn{text-align:left;font-weight:500}
+.q .btn.good{border-color:var(--ok);background:var(--goodbg)}.q .btn.wrong{border-color:var(--bad);background:var(--wrongbg)}
+.q .ex{margin-top:10px;font-size:15px;color:var(--soft)}
+@media(max-width:760px){.quiz{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>5. Quiz <span id="score" style="color:var(--sig)"></span></h2>
+  <div class="quiz" id="quiz"></div>
+  <div class="row" style="margin-top:14px"><button class="btn" id="qreset">Recommencer le quiz</button></div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Schéma bloc ---------- */
+const EX={
+ N:{CAL:'LIC-101 (PI)',EC:'LY-101 + vanne LV-101',PRO:'Réservoir TK-101',MES:'Transmetteur LT-101',PER:'débit de sortie',GR:'Niveau',CAL2:'LIC-101 (PI)',PRO2:'TK-101',PRE:'Convertisseur I/P LY-101',ACT:'Vanne LV-101',CAP:'Cellule de pression',TRA:'LT-101, 4-20 mA'},
+ T:{CAL:'OMRON E5AN-H',EC:'Relais statique + élément chauffant',PRO:'Air de l\'enceinte',MES:'Thermocouple / Pt100',PER:'porte ouverte, air froid',GR:'Température',CAL2:'OMRON E5AN-H',PRO2:'Enceinte',PRE:'Relais statique',ACT:'Élément chauffant',CAP:'Thermocouple',TRA:'Entrée du régulateur'}
+};
+let ex='N',open=false,det=false,bsel='MES';
+const BTXT={
+ MES:['1. Mesurer — l\'instrument de mesure',{N:'Le transmetteur LT-101 mesure le niveau (par pression hydrostatique) et envoie un signal 4-20 mA proportionnel : c\'est la mesure, ou PV.',T:'Le thermocouple (ou la sonde Pt100) est raccordé directement à l\'entrée du régulateur OMRON, qui convertit le signal en température : c\'est la PV.'},'Sans mesure, le régulateur ne sait pas où en est le procédé. C\'est le retour d\'information qui ferme la boucle.'],
+ CMP:['2. Comparer — le comparateur',{N:'Dans le LIC-101, la mesure (PV) est soustraite de la consigne (SP). Le résultat est l\'erreur : e = SP − PV.',T:'L\'OMRON affiche la PV et la SV (consigne). Il calcule l\'écart entre les deux à chaque cycle d\'échantillonnage.'},'Le + et le − sur le cercle rappellent la soustraction : consigne moins mesure.'],
+ CAL:['Les calculs du régulateur',{N:'À partir de l\'erreur, le régulateur calcule sa sortie avec les actions P (proportionnelle), I (intégrale) et parfois D (dérivée).',T:'L\'OMRON E5AN-H utilise une bande proportionnelle P, un temps intégral I et un temps dérivé d. Il peut aussi fonctionner en tout ou rien (ON/OFF).'},'Comparaison et calculs sont faits par le même appareil : c\'est pourquoi ils sont dans le même cadre pointillé « Régulateur ».'],
+ EC:['3. Corriger — l\'élément correcteur',{N:'Le convertisseur I/P LY-101 (préactionneur) change le 4-20 mA en pression d\'air, et la vanne LV-101 (actionneur) ouvre plus ou moins l\'arrivée d\'eau.',T:'Le relais statique (préactionneur) reçoit la sortie du régulateur et commute un courant assez fort pour l\'élément chauffant (actionneur).'},'L\'élément correcteur agit sur la grandeur réglante (débit, puissance de chauffe) pour ramener la grandeur réglée à la consigne.'],
+ PRO:['Le procédé',{N:'Le réservoir TK-101 : le niveau monte si le débit d\'entrée dépasse le débit de sortie, et baisse dans le cas contraire.',T:'L\'air de l\'enceinte : sa température monte avec la chauffe et baisse avec les pertes de chaleur.'},'Le procédé est ce qu\'on veut contrôler. Le régulateur ne le touche jamais directement : il passe par l\'élément correcteur.'],
+ CAP:['Capteur — début de la chaîne de mesure',{N:'L\'élément sensible au niveau : ici une cellule qui réagit à la pression du liquide au fond du réservoir.',T:'Le thermocouple produit une petite tension (quelques millivolts) qui varie avec la température.'},'Le capteur est souvent appelé « élément primaire ». Il est en contact avec la grandeur à mesurer.'],
+ TRA:['Transmetteur — fin de la chaîne de mesure',{N:'Il transforme le signal du capteur en signal standard 4-20 mA que le régulateur peut lire. Dans le LT-101, capteur et transmetteur sont dans le même boîtier.',T:'Dans le labo, le thermocouple est branché directement sur l\'entrée universelle de l\'OMRON, qui fait elle-même la conversion. Dans d\'autres installations, un transmetteur TT envoie un 4-20 mA.'},'Chaîne de mesure = capteur + transmetteur : elle achemine l\'information du procédé vers le régulateur.'],
+ PRE:['Préactionneur — début de la chaîne d\'action',{N:'Le convertisseur I/P LY-101 transforme la sortie 4-20 mA du régulateur en pression d\'air de 20 à 100 kPa (3 à 15 psi) pour la vanne.',T:'Le relais statique reçoit le petit signal de sortie du régulateur et commute le courant fort qui alimente l\'élément chauffant.'},'Le préactionneur adapte le signal du régulateur pour qu\'il puisse commander l\'actionneur.'],
+ ACT:['Actionneur — fin de la chaîne d\'action',{N:'La vanne LV-101 change la pression d\'air en force mécanique : elle s\'ouvre plus ou moins et laisse entrer plus ou moins d\'eau dans le réservoir.',T:'L\'élément chauffant transforme l\'énergie électrique en chaleur et agit directement sur la température de l\'enceinte.'},'Chaîne d\'action = préactionneur + actionneur : elle fait la correction demandée par le régulateur.'],
+ PER:['La perturbation',{N:'Si on ouvre davantage HV-102, le débit de sortie augmente et le niveau baisse : le régulateur doit ouvrir LV-101 pour compenser.',T:'Une porte ouverte ou de l\'air froid fait baisser la température : le régulateur augmente la chauffe.'},'La boucle fermée sert justement à maintenir la consigne malgré les perturbations.']
+};
+function drawBloc(){
+ const e=EX[ex];Object.keys(e).forEach(k=>{const n=$('t'+k);if(n)n.textContent=e[k]});
+ $('exN').classList.toggle('on',ex==='N');$('exT').classList.toggle('on',ex==='T');$('bOpen').classList.toggle('on',open);$('bDet').classList.toggle('on',det);
+ $('bloc').classList.toggle('cut',open);$('bloc2').classList.toggle('cut',open);
+ $('bloc').style.display=det?'none':'block';$('bloc2').style.display=det?'block':'none';
+ if(det&&(bsel==='MES'||bsel==='EC'))bsel=bsel==='MES'?'TRA':'PRE';
+ if(!det&&'CAP TRA PRE ACT'.includes(bsel))bsel='CAP TRA'.includes(bsel)?'MES':'EC';
+ const t=BTXT[bsel];let h=`<h3>${t[0]}</h3><p>${t[1][ex]}</p><p style="color:var(--soft)">${t[2]}</p>`;
+ if(open)h+=`<p style="border-left:4px solid var(--bad);padding-left:10px"><b>Boucle ouverte :</b> la mesure ne revient plus au régulateur. Il ne voit plus l'effet de sa correction ; c'est l'opérateur (mode manuel) qui doit surveiller et corriger. En boucle fermée, le retour de la mesure permet la correction automatique.</p>`;
+ $('bside').innerHTML=h;
+ document.querySelectorAll('#bloc .hit,#bloc2 .hit').forEach(g=>g.classList.toggle('sel',g.dataset.k===bsel));
+}
+document.querySelectorAll('#bloc .hit,#bloc2 .hit').forEach(g=>g.addEventListener('click',()=>{bsel=g.dataset.k;drawBloc();
+ if(innerWidth<900){const r=$('bside').getBoundingClientRect();if(r.top>innerHeight||r.bottom<0)$('bside').scrollIntoView({behavior:'smooth',block:'nearest'})}}));
+$('bDet').onclick=()=>{det=!det;drawBloc()};
+$('exN').onclick=()=>{ex='N';drawBloc()};$('exT').onclick=()=>{ex='T';drawBloc()};$('bOpen').onclick=()=>{open=!open;drawBloc()};
+drawBloc();
+
+/* ---------- P&ID ---------- */
+const P={
+ LT:['LT-101 — Transmetteur de niveau','Bulle sans ligne : instrument installé sur le terrain. Il est raccordé au bas du réservoir par une ligne fine (raccordement au procédé) et envoie la mesure en 4-20 mA (ligne pointillée).','Bloc : Mesure'],
+ LIC:['LIC-101 — Indicateur-régulateur de niveau','Bulle avec une ligne au centre : instrument en salle de commande, accessible à l\'opérateur. Il indique (I) et régule (C) le niveau (L).','Bloc : Régulateur'],
+ LY:['LY-101 — Convertisseur I/P','Y = relais, calcul ou conversion. Il reçoit le 4-20 mA du régulateur (ligne pointillée) et envoie de l\'air à 20-100 kPa à la vanne (ligne avec doubles traits obliques = pneumatique).','Bloc : Élément correcteur (préactionneur)'],
+ LV:['LV-101 — Vanne de régulation','Corps de vanne (deux triangles) avec un servomoteur à membrane (demi-cercle). FC = fermée en cas de manque d\'air, pour ne pas faire déborder le réservoir.','Bloc : Élément correcteur (actionneur)'],
+ TK:['TK-101 — Réservoir','L\'équipement du procédé. Sur un P&ID, chaque équipement a aussi son repère (TK = réservoir, P = pompe).','Bloc : Procédé'],
+ LSHH:['LSHH-104 — Interrupteur de niveau très haut','L = niveau, S = interrupteur (switch), HH = très haut. Contact tout ou rien qui protège contre le débordement. Il a son propre numéro : il fait partie d\'une boucle de sécurité indépendante.','Hors de la boucle de régulation'],
+ LG:['LG-105 — Verre de niveau','G = verre ou visualisation locale. Permet de lire le niveau sur place, sans électricité. Utile pour vérifier le transmetteur.','Indication locale'],
+ P:['P-101 — Pompe centrifuge','Équipement du procédé qui envoie le liquide vers l\'aval.','Procédé'],
+ HV:['HV-102 — Vanne manuelle','H = manuel (hand). Vanne actionnée à la main. Son ouverture change la demande : c\'est la perturbation de la boucle de niveau.','Perturbation'],
+ PI:['PI-103 — Indicateur de pression (manomètre)','P = pression, I = indicateur. Bulle sans ligne : lecture locale sur le terrain.','Indication locale'],
+ FE:['FE-107 — Élément primaire de débit','E = élément primaire. Ici une plaque à orifice (les deux traits) qui crée une différence de pression mesurée par FT-107.','Mesure de débit'],
+ FT:['FT-107 — Transmetteur de débit','Mesure la pression différentielle de la plaque à orifice et envoie le débit en 4-20 mA vers le SNCC (système numérique de contrôle-commande).','Mesure d\'une autre boucle'],
+ LPROC:['Ligne de procédé','Trait épais : tuyauterie principale où circule le produit (ici l\'eau).','Symbole de ligne'],
+ LELEC:['Signal électrique','Trait pointillé : signal électrique, comme le 4-20 mA entre LT, LIC et LY.','Symbole de ligne'],
+ LPNEU:['Signal pneumatique','Trait fin avec doubles traits obliques : signal d\'air comprimé (20-100 kPa ou 3-15 psi) entre le convertisseur I/P et la vanne.','Symbole de ligne'],
+ LRAC:['Raccordement au procédé','Trait fin continu : liaison entre l\'instrument et la prise sur la tuyauterie ou le réservoir.','Symbole de ligne']
+};
+let psel='LT';
+function drawP(){const t=P[psel];$('pside').innerHTML=`<h3>${t[0]}</h3><p>${t[1]}</p><p style="color:var(--soft);font-weight:600">${t[2]}</p>`;
+ document.querySelectorAll('#pidsvg .hit').forEach(g=>g.classList.toggle('sel',g.dataset.k===psel));}
+document.querySelectorAll('#pidsvg .hit').forEach(g=>g.addEventListener('click',()=>{psel=g.dataset.k;drawP();
+ if(innerWidth<900){const r=$('pside').getBoundingClientRect();if(r.top>innerHeight||r.bottom<0)$('pside').scrollIntoView({behavior:'smooth',block:'nearest'})}}));
+drawP();
+
+/* ---------- Décodeur ---------- */
+const FIRST={A:'Analyse (pH, O₂, conductivité…)',B:'Brûleur, flamme',C:'Au choix de l\'usager (souvent conductivité)',D:'Au choix de l\'usager (souvent densité)',E:'Tension électrique',F:'Débit',G:'Au choix de l\'usager',H:'Manuel (commande à la main)',I:'Courant électrique',J:'Énergie, puissance',K:'Temps, chronométrage',L:'Niveau',M:'Au choix de l\'usager (souvent humidité)',N:'Au choix de l\'usager',O:'Au choix de l\'usager',P:'Pression',Q:'Quantité',R:'Radiation',S:'Vitesse, fréquence',T:'Température',U:'Multivariable',V:'Vibration',W:'Poids, force',X:'Non classé',Y:'État ou présence',Z:'Position, dimension'};
+const NEXT={A:'Alarme',C:'Régulateur (contrôle)',E:'Élément primaire (capteur)',G:'Verre, visualisation locale',I:'Indicateur',K:'Station de commande',L:'Voyant (lumière)',O:'Orifice, restriction',P:'Point de prise (test)',Q:'Totalisateur',R:'Enregistreur',S:'Interrupteur (contact)',T:'Transmetteur',U:'Multifonction',V:'Vanne, registre',W:'Puits (gaine thermométrique)',X:'Non classé',Y:'Relais, calcul, convertisseur',Z:'Élément final non classé (actionneur)'};
+const MODF={D:'Différentiel',F:'Rapport (fraction)',Q:'Intégration, totalisation',J:'Scrutation',S:'Sécurité'};
+function decode(raw){
+ const m=String(raw).toUpperCase().replace(/\s/g,'').match(/^([A-Z]+)-?([0-9A-Z]*)$/);
+ if(!m)return null;let L=m[1],num=m[2],parts=[],i=0;
+ if(!FIRST[L[0]])return null;parts.push([L[0],FIRST[L[0]],'Variable mesurée']);i=1;
+ if(L.length>2&&'DFQJ'.includes(L[i])){parts.push([L[i],MODF[L[i]],'Modificateur']);i++;}
+ else if(L[i]==='S'&&(L[i+1]==='V'||L[i+1]==='E')){parts.push(['S','Sécurité','Modificateur']);i++;}
+ let tail='';const t=L.slice(i);const mm=t.match(/(HH|LL|H|L|M)$/);
+ let body=t;if(mm&&t.length>mm[0].length&&!(mm[0]==='L'&&t.length===1)){tail=mm[0];body=t.slice(0,-mm[0].length);}
+ for(const c of body){if(!NEXT[c])return{err:`La lettre « ${c} » n'est pas une fonction connue à cette position.`};parts.push([c,NEXT[c],'Fonction']);}
+ if(tail)parts.push([tail,{HH:'Très haut',LL:'Très bas',H:'Haut',L:'Bas',M:'Milieu'}[tail],'Modificateur de fonction']);
+ return{parts,num};
+}
+function showDec(){
+ const r=decode($('tag').value);
+ if(!r){$('out').innerHTML='<p>Écris un repère comme LIC-101 : des lettres, un trait d\'union, puis un numéro.</p>';return}
+ if(r.err){$('out').innerHTML=`<p>${esc(r.err)}</p>`;return}
+ const first=r.parts[0][1].toLowerCase(),funcs=r.parts.filter(p=>p[2]==='Fonction').map(p=>p[1].toLowerCase());
+ const mod=r.parts.filter(p=>p[2]!=='Fonction'&&p[2]!=='Variable mesurée').map(p=>p[1].toLowerCase());
+ $('out').innerHTML=`<div class="letters">${r.parts.map(p=>`<div class="lt"><b>${esc(p[0])}</b><span>${esc(p[2])}<br>${esc(p[1])}</span></div>`).join('')}${r.num?`<div class="lt"><b>${esc(r.num)}</b><span>Numéro<br>de la boucle</span></div>`:''}</div>
+ <p class="sum">${esc(funcs.join(' + ')||'instrument')}${mod.length?' — '+esc(mod.join(', ')):''} pour : ${esc(first)}.</p>
+ ${r.num?`<p style="color:#a9bac6">Tous les instruments de la boucle ${esc(r.num)} portent ce numéro. Le premier chiffre indique souvent le secteur ou l'unité de l'usine.</p>`:''}`;
+}
+$('exs').innerHTML=['LIC-101','LT-101','LY-101','PDT-205','LSHH-104','TE-301','FQI-120','TIC-300','PSV-410'].map(t=>`<button class="btn" data-t="${t}">${t}</button>`).join('');
+$('exs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('tag').value=b.dataset.t;showDec()}});
+$('tag').addEventListener('input',showDec);showDec();
+$('t1').innerHTML=['A','F','L','P','T','H','E','I','S','W','Z'].map(k=>`<tr><td>${k}</td><td>${FIRST[k]}</td></tr>`).join('');
+$('t2').innerHTML=['A','C','E','G','I','R','S','T','V','Y'].map(k=>`<tr><td>${k}</td><td>${NEXT[k]}</td></tr>`).join('');
+
+/* ---------- Symboles ---------- */
+const st='fill:var(--paper);stroke:var(--ink);stroke-width:2.5';
+const shapes={
+ disc:'<circle cx="28" cy="28" r="22" style="'+st+'"/>',
+ sh:'<rect x="6" y="6" width="44" height="44" style="'+st+'"/><circle cx="28" cy="28" r="22" style="fill:none;stroke:var(--ink);stroke-width:2.5"/>',
+ pc:'<path d="M17 7 H39 L52 28 L39 49 H17 L4 28 Z" style="'+st+'"/>',
+ plc:'<rect x="6" y="6" width="44" height="44" style="'+st+'"/><path d="M28 6 L50 28 L28 50 L6 28 Z" style="fill:none;stroke:var(--ink);stroke-width:2.5"/>'
+};
+const locs=[['Sur le procédé','',''],['Panneau principal (accessible à l\'opérateur)','s','<line x1="4" y1="28" x2="52" y2="28" style="stroke:var(--ink);stroke-width:2.5"/>'],['Panneau auxiliaire','d','<line x1="4" y1="25" x2="52" y2="25" style="stroke:var(--ink);stroke-width:2.5"/><line x1="4" y1="31" x2="52" y2="31" style="stroke:var(--ink);stroke-width:2.5"/>'],['Inaccessible (derrière le panneau)','b','<line x1="4" y1="28" x2="52" y2="28" style="stroke:var(--ink);stroke-width:2.5;stroke-dasharray:5 4"/>']];
+$('bt').innerHTML='<tr><th>Emplacement</th><th>Instrument discret</th><th>Instrument partagé (affichage, régulation)</th><th>Ordinateur (SNCC, DCS)</th><th>Automate programmable</th></tr>'+locs.map(l=>`<tr><td>${l[0]}</td>${['disc','sh','pc','plc'].map(s=>`<td><svg viewBox="0 0 56 56" aria-hidden="true">${shapes[s]}${l[2]}</svg></td>`).join('')}</tr>`).join('');
+const tl=(x)=>`<path d="M4 13 H146" style="stroke:var(--ink);stroke-width:1.6"/>`+x;
+const lines=[
+ ['Conduite des fluides (procédé)','<path d="M4 13 H146" style="stroke:var(--ink);stroke-width:5"/>'],
+ ['Connexion au procédé','<path d="M4 13 H146" style="stroke:var(--ink);stroke-width:1.6"/>'],
+ ['Signal électrique','<path d="M4 13 H146" style="stroke:var(--sig);stroke-width:2;stroke-dasharray:8 5"/>'],
+ ['Signal pneumatique',tl([40,90].map(x=>`<path d="M${x} 20 L${x+6} 6 M${x+7} 20 L${x+13} 6" style="stroke:var(--ink);stroke-width:1.6"/>`).join(''))],
+ ['Signal informatique (lien de données)',tl([30,65,100,135].map(x=>`<circle cx="${x}" cy="13" r="4" style="fill:var(--paper);stroke:var(--ink);stroke-width:1.6"/>`).join(''))],
+ ['Signal hydraulique',tl([40,90].map(x=>`<path d="M${x} 5 V13 H${x+8}" style="stroke:var(--ink);stroke-width:1.6;fill:none"/>`).join(''))],
+ ['Tube capillaire',tl([40,90].map(x=>`<path d="M${x} 6 L${x+12} 20 M${x+12} 6 L${x} 20" style="stroke:var(--ink);stroke-width:1.6"/>`).join(''))],
+ ['Signal guidé électromagnétique ou sonique',tl([40,90].map(x=>`<path d="M${x} 13 q4 -8 8 0 t8 0" style="stroke:var(--ink);stroke-width:1.6;fill:var(--paper)"/>`).join(''))],
+ ['Signal non guidé (sans fil)','<path d="M8 13 q5 -8 10 0 t10 0 M44 13 q5 -8 10 0 t10 0 M80 13 q5 -8 10 0 t10 0 M116 13 q5 -8 10 0 t10 0" style="stroke:var(--ink);stroke-width:1.6;fill:none"/>']
+];
+$('ln').innerHTML=lines.map(l=>`<svg viewBox="0 0 150 26" aria-hidden="true">${l[1]}</svg><span>${l[0]}</span>`).join('');
+const body='<path d="M14 40 L14 60 L40 50 Z M66 40 L66 60 L40 50 Z" style="'+st+'"/>';
+const valves=[
+ ['Vanne manuelle',body+'<path d="M40 50 V30 M30 30 H50" style="stroke:var(--ink);stroke-width:2.5"/>'],
+ ['Régulation à membrane',body+'<path d="M40 50 V30" style="stroke:var(--ink);stroke-width:2.5"/><path d="M20 30 A20 16 0 0 1 60 30 Z" style="'+st+'"/>'],
+ ['Motorisée',body+'<path d="M40 50 V30" style="stroke:var(--ink);stroke-width:2.5"/><circle cx="40" cy="18" r="13" style="'+st+'"/><text x="40" y="23" text-anchor="middle" style="font:700 14px Barlow;fill:var(--ink)">M</text>'],
+ ['Électrovanne (solénoïde)',body+'<path d="M40 50 V32" style="stroke:var(--ink);stroke-width:2.5"/><rect x="28" y="8" width="24" height="24" style="'+st+'"/><text x="40" y="25" text-anchor="middle" style="font:700 14px Barlow;fill:var(--ink)">S</text>'],
+ ['À piston',body+'<path d="M40 50 V30" style="stroke:var(--ink);stroke-width:2.5"/><rect x="24" y="12" width="32" height="18" style="'+st+'"/><path d="M24 21 H56" style="stroke:var(--ink);stroke-width:2"/>'],
+ ['Clapet anti-retour','<path d="M14 40 L14 60 L40 50 Z" style="'+st+'"/><path d="M66 40 L66 60 L40 50 Z" style="fill:var(--ink);stroke:var(--ink);stroke-width:2.5"/><path d="M10 30 H60" style="stroke:var(--ink);stroke-width:2"/><path d="M52 25 L62 30 L52 35" style="fill:none;stroke:var(--ink);stroke-width:2"/>']
+];
+$('vl').innerHTML=valves.map(v=>`<div><svg viewBox="0 0 80 64" aria-hidden="true">${v[1]}</svg>${v[0]}</div>`).join('');
+
+/* ---------- Exercice boucle de débit ---------- */
+const XR=['Capteur','Transmetteur','Régulateur','Préactionneur','Actionneur','Enregistreur'];
+const XL=['Sur le procédé','Panneau principal','Panneau auxiliaire','Inaccessible'];
+const XA={FE:['Capteur','Sur le procédé','FE-37 : élément primaire de débit (tube de Venturi). Il crée une différence de pression proportionnelle au débit.'],
+ FT:['Transmetteur','Sur le procédé','FT-37 : convertit la pression différentielle du Venturi en 4-20 mA. Bulle sans ligne : sur le procédé.'],
+ FIC:['Régulateur','Panneau principal','FIC-37 : indicateur-régulateur de débit. La ligne au centre indique le panneau principal.'],
+ FY:['Préactionneur','Sur le procédé','FY-37 : convertisseur I/P, du 4-20 mA vers 3-15 psi pour la vanne.'],
+ FCV:['Actionneur','Sur le procédé','FCV-37 : vanne de régulation de débit avec servomoteur pneumatique à membrane.'],
+ FR:['Enregistreur','Panneau principal','FR-37 : enregistreur de débit, relié au régulateur par un lien informatique (ligne avec petits cercles).']};
+let xs={},xsel='FE',xchk=false;
+function drawX(){
+ const a=xs[xsel]||{},c=XA[xsel];
+ let h=`<h3>${xsel}-37</h3><p style="margin:0;font-weight:600">Rôle</p><div class="grp">${XR.map(r=>`<button class="btn ${a.r===r?'on':''}" data-r="${r}">${r}</button>`).join('')}</div>
+ <p style="margin:0;font-weight:600">Emplacement</p><div class="grp">${XL.map(l=>`<button class="btn ${a.l===l?'on':''}" data-l="${l}">${l}</button>`).join('')}</div>`;
+ if(xchk&&a.r){const ok=a.r===c[0]&&a.l===c[1];h+=`<p style="border-left:4px solid ${ok?'var(--ok)':'var(--bad)'};padding-left:10px">${ok?'Bien classé.':'À revoir : '+c[0].toLowerCase()+', '+c[1].toLowerCase()+'.'} ${c[2]}</p>`}
+ const done=Object.keys(XA).filter(k=>xs[k]&&xs[k].r&&xs[k].l).length;
+ h+=`<div class="row"><button class="btn" id="xchk">Vérifier</button><button class="btn" id="xrst">Recommencer</button></div><p class="res">${done} / 6 instruments classés${xchk?' — '+Object.keys(XA).filter(k=>xs[k]&&xs[k].r===XA[k][0]&&xs[k].l===XA[k][1]).length+' / 6 bons':''}</p>`;
+ $('pick').innerHTML=h;
+ document.querySelectorAll('#xsvg .xb').forEach(g=>{const k=g.dataset.x,v=xs[k];g.classList.toggle('sel',k===xsel);
+  g.classList.toggle('ok',xchk&&!!v&&v.r===XA[k][0]&&v.l===XA[k][1]);g.classList.toggle('no',xchk&&!!v&&!(v.r===XA[k][0]&&v.l===XA[k][1]))});
+}
+document.querySelectorAll('#xsvg .xb').forEach(g=>g.addEventListener('click',()=>{xsel=g.dataset.x;drawX()}));
+$('pick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='xchk'){xchk=true}else if(b.id==='xrst'){xs={};xchk=false}
+ else{xs[xsel]=xs[xsel]||{};if(b.dataset.r)xs[xsel].r=b.dataset.r;if(b.dataset.l)xs[xsel].l=b.dataset.l}
+ drawX()});
+drawX();
+const SG=[['Électrique',true],['Pneumatique',true],['Informatique',true],['Connexion au procédé',true],['Hydraulique',false],['Capillaire',false],['Sans fil',false]];
+let sp=new Set(),sv=false;
+function drawS(){$('sigbtns').innerHTML=SG.map(([n,y])=>{let c=sp.has(n)?'on':'';if(sv)c+=(y?' good':(sp.has(n)?' wrong':''));return `<button class="btn ${c}" data-s="${n}" style="${sv&&y?'border-color:var(--ok)':''}${sv&&!y&&sp.has(n)?'border-color:var(--bad)':''}">${n}</button>`}).join('')+'<button class="btn" id="sv">Vérifier</button>';
+ $('sigres').textContent=sv?(SG.every(([n,y])=>y===sp.has(n))?'Bravo ! Électrique (FT → FIC → FY), pneumatique (FY → FCV), informatique (FIC → FR) et connexion au procédé (FE → FT).':'Pas tout à fait : il y a 4 types de signaux (encadrés en vert). Regarde la forme de chaque ligne.'):'';}
+$('sigbtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='sv')sv=true;else{sv=false;sp.has(b.dataset.s)?sp.delete(b.dataset.s):sp.add(b.dataset.s)}drawS()});
+drawS();
+
+/* ---------- Quiz ---------- */
+const Q=[
+ ['Quelles sont les trois étapes de toute boucle de régulation, dans l\'ordre ?',['Corriger, mesurer, comparer','Mesurer, comparer, corriger','Comparer, calculer, afficher','Mesurer, afficher, enregistrer'],1,'On mesure la grandeur, on la compare à la consigne, puis on corrige en agissant sur le procédé.'],
+ ['Dans le schéma bloc, quel bloc reçoit directement la sortie (CO) du régulateur ?',['La mesure','Le procédé','L\'élément correcteur','La consigne'],2,'Le régulateur commande l\'élément correcteur, qui agit ensuite sur le procédé.'],
+ ['Comment calcule-t-on l\'erreur dans le comparateur ?',['PV − CO','SP + PV','SP − PV','CO − SP'],2,'L\'erreur (écart) est la consigne moins la mesure.'],
+ ['Que se passe-t-il en boucle ouverte ?',['Le régulateur corrige plus vite','La mesure ne revient plus au régulateur','La vanne reste toujours fermée','La consigne devient nulle'],1,'Sans retour de la mesure, le régulateur ne voit plus l\'effet de sa correction.'],
+ ['Dans la boucle de température du labo, quel est l\'élément correcteur ?',['Le thermocouple','L\'OMRON E5AN-H','Le relais statique et l\'élément chauffant','L\'affichage PV/SV'],2,'Le relais statique (préactionneur) commande l\'élément chauffant (actionneur).'],
+ ['Que signifie la bulle avec une ligne horizontale au centre ?',['Instrument sur le terrain','Instrument en salle de commande, accessible à l\'opérateur','Instrument derrière le panneau','Automate programmable'],1,'Une ligne simple : salle de commande principale. Sans ligne : terrain.'],
+ ['Sur un P&ID, une ligne pointillée représente…',['un signal pneumatique','une tuyauterie de procédé','un signal électrique','un tube capillaire'],2,'Le pointillé représente un signal électrique, comme le 4-20 mA.'],
+ ['Que veut dire le repère PDT-205 ?',['Indicateur de pression 205','Transmetteur de pression différentielle de la boucle 205','Régulateur de débit 205','Interrupteur de pression haute'],1,'P = pression, D = différentiel, T = transmetteur, 205 = numéro de boucle.'],
+ ['Dans LSHH-104, que signifie « HH » ?',['Haute humidité','Très haut','Deux interrupteurs','Hors service'],1,'HH = très haut. L\'interrupteur protège contre le débordement.'],
+ ['La chaîne de mesure comprend généralement…',['le préactionneur et l\'actionneur','le capteur et le transmetteur','le régulateur et la vanne','la consigne et l\'erreur'],1,'Capteur + transmetteur : ils acheminent l\'information du procédé jusqu\'au régulateur.'],
+ ['Quel est un signal pneumatique standard ?',['4 à 20 mA','0 à 10 V','3 à 15 psi','RS-485'],2,'3-15 psi (20-100 kPa) est le signal pneumatique standard, entre le convertisseur I/P et la vanne.'],
+ ['Que veut dire l\'abréviation WS sur une ligne d\'alimentation ?',['Alimentation en vapeur','Alimentation en eau','Alimentation électrique','Signal sans fil'],1,'WS = Water Supply, alimentation en eau. ES = électrique, AS = air, SS = vapeur.'],
+ ['Pourquoi LT-101, LIC-101, LY-101 et LV-101 ont-ils le même numéro ?',['Ils sont du même fabricant','Ils font partie de la même boucle','Ils sont au même étage','C\'est une erreur de dessin'],1,'Tous les instruments d\'une même boucle portent le même numéro de boucle.']
+];
+let ans={};
+function drawQ(){
+ $('quiz').innerHTML=Q.map((q,i)=>`<div class="q"><p>${i+1}. ${q[0]}</p><div class="opts">${q[1].map((o,j)=>{let c='';if(i in ans){if(j===q[2])c='good';else if(j===ans[i])c='wrong'}return `<button class="btn ${c}" data-q="${i}" data-o="${j}" ${i in ans?'disabled':''}>${o}</button>`}).join('')}</div>${i in ans?`<div class="ex">${ans[i]===q[2]?'Bonne réponse. ':'Pas tout à fait. '}${q[3]}</div>`:''}</div>`).join('');
+ const n=Object.keys(ans).length,ok=Object.keys(ans).filter(i=>Q[i][2]===ans[i]).length;
+ $('score').textContent=n?`— ${ok} / ${n}`:'';
+}
+$('quiz').addEventListener('click',e=>{const b=e.target.closest('button[data-q]');if(!b)return;ans[+b.dataset.q]=+b.dataset.o;drawQ()});
+$('qreset').onclick=()=>{ans={};drawQ()};
+drawQ();
+}
+</script>
+</body>
+</html>
