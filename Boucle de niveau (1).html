@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boucle de niveau</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atelier technique, clair et précis, pour un élève qui apprend
+   IDEA: une feuille de plan P&ID (norme ISA) qui fonctionne vraiment
+   PICTURE: le réservoir animé avec LT, LIC, LY, LV reliés par les signaux
+   COLOUR and TYPE: papier blanc, encre bleu-nuit, eau bleue, signal orange ; Barlow Condensed + Barlow
+   LAYOUT: simulateur en tête, puis étapes, méthodes de mesure, calculs 4-20 mA, lexique, quiz */
+:root{color-scheme:light;--bg:#f7f8f5;--paper:#ffffff;--ink:#14222d;--soft:#5b6b76;--line:#d5dcdf;--water:#2b86d6;--waterl:#cfe5f7;--sig:#e2620f;--ok:#1d8a4e;--bad:#c62828;--band:#14222d;--coachbg:#fff5ec;--goodbg:#e6f5ec;--wrongbg:#fdeaea;--bandink:#e9f0f4}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e1820;--paper:#132230;--ink:#e4ecf1;--soft:#9fb2bf;--line:#2a3d4b;--water:#3c9be8;--waterl:#173a57;--sig:#ff8a3d;--ok:#43c47e;--bad:#ff5a5a;--band:#081118;--coachbg:#2a1d12;--goodbg:#123222;--wrongbg:#3a1616}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e1820;--paper:#132230;--ink:#e4ecf1;--soft:#9fb2bf;--line:#2a3d4b;--water:#3c9be8;--waterl:#173a57;--sig:#ff8a3d;--ok:#43c47e;--bad:#ff5a5a;--band:#081118;--coachbg:#2a1d12;--goodbg:#123222;--wrongbg:#3a1616}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(28px,3.6vw,38px)}h3{font-size:22px}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--soft);max-width:68ch;margin:0 0 1.2em}
+button,select,input{font:inherit}
+.btn{min-height:44px;padding:8px 14px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;cursor:pointer;font-weight:600}
+.btn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+.scroll{overflow-x:auto}
+html{-webkit-text-size-adjust:100%}button,.btn,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--sig);border:3px solid var(--paper);box-shadow:0 1px 4px rgba(0,0,0,.35)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--line)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--sig);border:3px solid var(--paper)}
+input[type=range]:disabled::-webkit-slider-thumb{background:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.intro{padding-bottom:8px}
+.intro .sub{color:var(--soft);max-width:68ch;margin:0 0 18px;font-size:17px}
+.guide{background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.guide summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;min-height:56px;font:700 24px/1.1 "Barlow Condensed",sans-serif}
+.guide summary::-webkit-details-marker{display:none}
+.guide summary::after{content:"Masquer";font:600 15px Barlow,sans-serif;color:var(--sig);white-space:nowrap}
+.guide:not([open]) summary::after{content:"Afficher"}
+.gbody{padding:0 18px 18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:22px}
+.gbody h3{font-size:20px;color:var(--sig)}
+.gbody ul{margin:0;padding-left:1.1em}.gbody li{margin:.25em 0}
+.acts{counter-reset:a;list-style:none;padding:0!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.acts li{counter-increment:a;border:1px solid var(--line);border-radius:10px;padding:10px 12px 10px 48px;position:relative;margin:0!important}
+.acts li::before{content:counter(a);position:absolute;left:12px;top:9px;width:26px;height:26px;border-radius:50%;background:var(--sig);color:#fff;font:700 16px/26px "Barlow Condensed",sans-serif;text-align:center}
+.acts b{display:block}
+@media(max-width:900px){.gbody{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.acts{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band intro"><div class="wrap">
+  <h1>Le procédé de niveau, en boucle fermée</h1>
+  <p class="sub">Simulateur d'une boucle de régulation de niveau (LT, LIC, LY, LV) pour le cours d'instrumentation électronique. Tout fonctionne au doigt sur tablette ou à la souris sur ordinateur.</p>
+  <details class="guide" open>
+    <summary>Mode d'emploi</summary>
+    <div class="gbody">
+      <div>
+        <h3>Comment l'utiliser</h3>
+        <ul>
+          <li><b>Touche un instrument</b> du schéma (LT, LIC, LY, LV, HV, alarmes) pour lire son rôle sous la courbe.</li>
+          <li><b>Glisse les curseurs</b> pour changer la consigne, l'ouverture de la vanne de sortie, le gain et le temps intégral.</li>
+          <li><b>Manuel / Automatique</b> : en manuel, c'est toi qui fixes la sortie CO ; en automatique, c'est le régulateur.</li>
+          <li><b>Vitesse ×4</b> accélère le temps, <b>Pause</b> fige la courbe pour la lire, <b>Réinitialiser</b> remet tout à 50&nbsp;%.</li>
+          <li>L'encadré orange te dit en direct ce qui se passe dans la boucle.</li>
+          <li>Plus bas : méthodes de mesure, calculateur hydrostatique, convertisseur 4-20 mA, lexique et quiz.</li>
+          <li>Sur tablette, tiens-la à l'horizontale pour voir le schéma et les commandes côte à côte.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Activités guidées</h3>
+        <ol class="acts">
+          <li><b>Repérer</b>Touche chaque instrument et explique le chemin du signal, du LT jusqu'à la vanne LV.</li>
+          <li><b>Être le régulateur</b>Passe en Manuel, mets HV à 70&nbsp;%, puis trouve la sortie CO qui garde le niveau stable. Note-la.</li>
+          <li><b>Changer la consigne</b>En Automatique, mets SP à 70&nbsp;%. Quel courant envoie le LT une fois stabilisé ?</li>
+          <li><b>Perturbation</b>Touche « Perturbation : HV +25&nbsp;% ». Que fait la vanne LV et pourquoi ?</li>
+          <li><b>P seul</b>Mets Ti au maximum (∞), réinitialise puis crée une perturbation. Note l'écart permanent.</li>
+          <li><b>Mauvaise action</b>Choisis « Action directe ». Que fait le niveau ? Quelle action faut-il ?</li>
+          <li><b>Trop de gain</b>Mets Kp à 10 et Ti à 2&nbsp;s, puis change la consigne. Décris la courbe.</li>
+          <li><b>Calculer</b>Utilise le calculateur et le convertisseur 4-20 mA, puis réponds au quiz.</li>
+        </ol>
+      </div>
+    </div>
+  </details>
+</div></section>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;margin-bottom:18px}
+.top p{margin:0;color:var(--soft);max-width:60ch}
+.sim{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.pid{padding:8px}
+.pid svg{display:block;width:100%;height:auto}
+.pid text{font-family:"Barlow Condensed",sans-serif;fill:var(--ink)}
+.pipe{stroke:var(--ink);stroke-width:9;fill:none;stroke-linecap:square}
+.pipein{stroke:var(--waterl);stroke-width:5;fill:none}
+.flow{stroke:var(--water);stroke-width:5;fill:none;stroke-dasharray:6 10;animation:fl 1s linear infinite}
+@keyframes fl{to{stroke-dashoffset:-32}}
+.sigl{stroke:var(--sig);stroke-width:2;fill:none;stroke-dasharray:7 4}
+.tap{stroke:var(--ink);stroke-width:2;fill:none}
+.bub{fill:var(--paper);stroke:var(--ink);stroke-width:2;cursor:pointer}
+.ig:hover .bub,.ig.sel .bub{stroke:var(--sig);stroke-width:3}
+.val{fill:var(--sig)!important;font-weight:600}
+.ctl{padding:16px;display:grid;gap:14px;align-content:start}
+.read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.read div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.read b{display:block;font:700 clamp(24px,3vw,32px)/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.read span{font-size:13px;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sl label{display:flex;justify-content:space-between;gap:8px;font-size:15px;font-weight:600}
+.sl label output{color:var(--sig);white-space:nowrap}
+.sl input{width:100%;height:32px;accent-color:var(--sig)}
+.sl.dis{opacity:.4}
+.lamp{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;padding:6px 10px;border-radius:20px;border:1px solid var(--line)}
+.lamp i{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.lamp.lit i{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+.coach{border-left:4px solid var(--sig);padding:10px 12px;background:var(--coachbg);border-radius:0 8px 8px 0;font-size:15.5px}
+.info{margin-top:18px;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px}
+.trend{padding:12px}.trend .fig{position:relative;height:230px}.trend canvas{position:absolute;inset:0;width:100%;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--soft);margin-top:6px}
+.leg i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+.role{padding:16px}.role h3{color:var(--sig)}.role p{margin:.3em 0}
+@media(max-width:860px){.sim,.info{grid-template-columns:minmax(0,1fr)}.info .role{order:-1}}
+@media(min-width:600px) and (max-width:860px){.ctl{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}.ctl>.read,.ctl>.row,.ctl>.coach{grid-column:1/-1}}
+@media(min-width:861px) and (max-width:1180px){.sim{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.read b{font-size:24px}}
+.ctl .btn{flex:1 1 auto}
+.ig{cursor:pointer}
+</style>
+<section class="band"><div class="wrap">
+  <div class="top">
+    <h2>Simulateur</h2>
+    <p>Touche un instrument pour voir son rôle.</p>
+  </div>
+  <div class="sim">
+    <div class="card pid">
+      <svg id="pid" viewBox="0 0 540 400" role="img" aria-label="Schéma P&ID d'une boucle de régulation de niveau">
+        <defs>
+          <linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop style="stop-color:var(--water)" offset="0" stop-opacity=".75"/><stop style="stop-color:var(--water)" offset="1"/></linearGradient>
+          <clipPath id="tk"><rect x="203" y="83" width="154" height="262" rx="6"/></clipPath>
+        </defs>
+        <!-- conduite d'entrée -->
+        <path class="pipe" d="M8 120 H215"/><path class="pipein" d="M8 120 H215"/><path id="fin" class="flow" d="M8 120 H215"/>
+        <!-- conduite de sortie -->
+        <path class="pipe" d="M357 330 H532"/><path class="pipein" d="M357 330 H532"/><path id="fout" class="flow" d="M357 330 H532"/>
+        <!-- réservoir -->
+        <g clip-path="url(#tk)"><rect id="water" x="203" y="200" width="154" height="145" fill="url(#wg)"/></g>
+        <rect style="stroke:var(--ink)" x="200" y="80" width="160" height="268" rx="8" fill="none" stroke-width="3"/>
+        <line style="stroke:var(--sig)" id="spl" x1="200" x2="360" y1="214" y2="214" stroke-width="2" stroke-dasharray="5 4"/>
+        <text id="spt" x="206" y="209" font-size="14" class="val">SP</text>
+        <text x="280" y="372" font-size="15" text-anchor="middle">Réservoir TK-101</text>
+        <text id="lvltxt" x="280" y="300" font-size="26" font-weight="700" text-anchor="middle" fill="#fff" style="fill:#fff">50 %</text>
+        <!-- vanne de régulation LV sur l'entrée -->
+        <g class="ig" data-k="LV">
+          <path style="fill:var(--paper);stroke:var(--ink)" d="M92 108 L92 132 L120 120 Z M148 108 L148 132 L120 120 Z" stroke-width="2.5"/>
+          <line style="stroke:var(--ink)" x1="120" y1="120" x2="120" y2="92" stroke-width="2.5"/>
+          <path d="M100 92 A20 18 0 0 1 140 92 Z" class="bub"/>
+          <text x="120" y="152" font-size="14" text-anchor="middle">LV-101 (FC)</text>
+          <text id="lvv" x="160" y="108" font-size="14" class="val">34 %</text>
+        </g>
+        <!-- convertisseur I/P LY -->
+        <g class="ig" data-k="LY"><circle cx="120" cy="40" r="22" class="bub"/><text x="120" y="38" font-size="14" text-anchor="middle">LY</text><text x="120" y="52" font-size="12" text-anchor="middle">101</text></g>
+        <path class="sigl" d="M120 62 V74"/>
+        <text x="128" y="72" font-size="12" style="fill:var(--soft);fill:var(--soft)">20-100 kPa</text>
+        <!-- régulateur LIC -->
+        <path class="sigl" d="M408 40 H142"/>
+        <text id="covtxt" x="270" y="33" font-size="13" text-anchor="middle" class="val">CO 34 % · 9,4 mA</text>
+        <g class="ig" data-k="LIC"><circle cx="430" cy="40" r="22" class="bub"/><line style="stroke:var(--ink)" x1="408" y1="40" x2="452" y2="40" stroke-width="2"/><text x="430" y="35" font-size="14" text-anchor="middle">LIC</text><text x="430" y="55" font-size="12" text-anchor="middle">101</text></g>
+        <text id="licmode" x="460" y="74" font-size="13" class="val">AUTO</text>
+        <!-- transmetteur LT -->
+        <path class="sigl" d="M430 62 V218"/>
+        <text id="ltmA" x="438" y="150" font-size="13" class="val">12,0 mA</text>
+        <path class="tap" d="M360 300 H430 V262"/>
+        <g class="ig" data-k="LT"><circle cx="430" cy="240" r="22" class="bub"/><text x="430" y="238" font-size="14" text-anchor="middle">LT</text><text x="430" y="252" font-size="12" text-anchor="middle">101</text></g>
+        <!-- alarmes -->
+        <g class="ig" data-k="LAH"><text x="368" y="106" font-size="13" id="lahT">LAH 90 %</text></g>
+        <g class="ig" data-k="LAH"><text x="368" y="340" font-size="13" id="lalT" dy="-18">LAL 10 %</text></g>
+        <!-- vanne manuelle HV de sortie -->
+        <g class="ig" data-k="HV">
+          <path style="fill:var(--paper);stroke:var(--ink)" d="M462 318 L462 342 L486 330 Z M510 318 L510 342 L486 330 Z" stroke-width="2.5"/>
+          <line style="stroke:var(--ink)" x1="486" y1="330" x2="486" y2="306" stroke-width="2.5"/><line style="stroke:var(--ink)" x1="476" y1="306" x2="496" y2="306" stroke-width="2.5"/>
+          <text x="486" y="364" font-size="14" text-anchor="middle">HV-102</text>
+          <text id="hvv" x="486" y="296" font-size="14" text-anchor="middle" class="val">50 %</text>
+        </g>
+        <text x="10" y="108" font-size="14">Alimentation</text>
+        <text x="530" y="386" font-size="14" text-anchor="end">Vers procédé</text>
+      </svg>
+    </div>
+    <div class="card ctl">
+      <div class="read">
+        <div><span>PV (niveau)</span><b id="rPV">50,0 %</b></div>
+        <div><span>Signal LT</span><b id="rmA">12,00 mA</b></div>
+        <div><span>Sortie CO</span><b id="rCO">34 %</b></div>
+      </div>
+      <div class="row" role="group" aria-label="Mode du régulateur">
+        <button class="btn" id="bMan">Manuel</button><button class="btn on" id="bAuto">Automatique</button>
+        <span class="lamp" id="lL"><i></i>LAL</span><span class="lamp" id="lH"><i></i>LAH</span>
+      </div>
+      <div class="sl" id="wSP"><label for="sSP">Consigne SP <output id="oSP">50 %</output></label><input type="range" id="sSP" min="0" max="100" value="50"></div>
+      <div class="sl dis" id="wCO"><label for="sCO">Sortie manuelle CO <output id="oCO">34 %</output></label><input type="range" id="sCO" min="0" max="100" value="34" disabled></div>
+      <div class="sl"><label for="sHV">Vanne de sortie HV-102 (perturbation) <output id="oHV">50 %</output></label><input type="range" id="sHV" min="0" max="100" value="50"></div>
+      <div class="sl"><label for="sKp">Gain Kp <output id="oKp">2,0</output></label><input type="range" id="sKp" min="0.2" max="10" step="0.1" value="2"></div>
+      <div class="sl"><label for="sTi">Temps intégral Ti <output id="oTi">10 s</output></label><input type="range" id="sTi" min="1" max="61" step="1" value="10"></div>
+      <div class="row" role="group" aria-label="Action du régulateur">
+        <button class="btn on" id="bInv">Action inverse</button><button class="btn" id="bDir">Action directe</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="bStep">Perturbation : HV +25 %</button>
+        <button class="btn" id="bPause">Pause</button>
+        <button class="btn" id="bSpd">Vitesse ×1</button>
+        <button class="btn" id="bReset">Réinitialiser</button>
+      </div>
+      <div class="coach" id="coach" aria-live="polite">Le régulateur garde le niveau à la consigne.</div>
+    </div>
+  </div>
+  <div class="info">
+    <div class="card trend">
+      <h3>Courbe de tendance (jusqu'à 2 minutes)</h3>
+      <div class="fig"><canvas id="cv"></canvas></div>
+      <div class="leg"><span><i style="background:var(--water)"></i>PV niveau</span><span><i style="background:var(--sig)"></i>SP consigne</span><span><i style="background:var(--soft)"></i>CO sortie régulateur</span></div>
+    </div>
+    <div class="card role" id="role"></div>
+  </div>
+</div></section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.steps div{background:var(--paper);padding:18px}
+.steps b{font:700 44px/1 "Barlow Condensed",sans-serif;color:var(--sig)}
+.steps h3{margin-top:6px}.steps p{margin:0;font-size:15.5px}
+@media(max-width:860px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.steps{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="wrap">
+  <h2>Mesurer, transmettre, comparer, agir</h2>
+  <p class="lead">Toute boucle de régulation suit le même chemin. Dans un procédé de niveau, le but est de garder la hauteur de liquide (la variable de procédé, PV) égale à la consigne (SP), malgré les perturbations : variation de la demande à la sortie, de la pression d'alimentation, etc.</p>
+  <div class="steps">
+    <div><b>1</b><h3>Mesure — LT</h3><p>Le transmetteur de niveau mesure la hauteur (souvent par pression hydrostatique) et la convertit en signal normalisé 4-20 mA : 4 mA = 0 %, 20 mA = 100 % de l'échelle.</p></div>
+    <div><b>2</b><h3>Comparaison — LIC</h3><p>Le régulateur calcule l'écart e = SP − PV et produit une sortie CO (0-100 %, 4-20 mA) selon ses réglages P, I (et D, rarement utilisé en niveau).</p></div>
+    <div><b>3</b><h3>Conversion — LY</h3><p>Le convertisseur I/P transforme le 4-20 mA en pression d'air 20-100 kPa (3-15 psi) pour l'actionneur pneumatique de la vanne.</p></div>
+    <div><b>4</b><h3>Action — LV</h3><p>La vanne de régulation (élément final) change le débit d'entrée. Le niveau change, le LT le mesure : la boucle est fermée.</p></div>
+  </div>
+</div></section>
+
+<style>
+.dark{background:var(--band);color:var(--bandink)}
+.dark .lead{color:#a9bac6}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.tabs .btn{background:transparent;color:var(--bandink);border-color:#36505f}
+.tabs .btn.on{background:var(--sig);border-color:var(--sig);color:#14222d}
+.meth{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px}
+.meth .f{font:600 24px/1.2 "Barlow Condensed",sans-serif;color:#ffb37f;margin:.4em 0}
+.meth ul{margin:.4em 0;padding-left:1.2em}
+.pc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.pc h3{font-size:18px}
+.calc{border:1px solid #36505f;border-radius:12px;padding:18px;display:grid;gap:12px;align-content:start}
+.calc label{display:grid;gap:4px;font-weight:600;font-size:15px}
+.calc input{min-height:44px;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid #36505f;background:#0f1c26;color:#e9f0f4}
+.calc .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.res div{background:#0f1c26;border-radius:10px;padding:8px 10px}
+.res b{display:block;font:700 26px/1.1 "Barlow Condensed",sans-serif;color:#ffb37f;white-space:nowrap}
+.res span{font-size:13px;color:#a9bac6}
+@media(max-width:860px){.meth,.pc{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band dark"><div class="wrap">
+  <h2>Les méthodes de mesure de niveau</h2>
+  <p class="lead">Le choix du transmetteur dépend du liquide (densité, mousse, vapeur, corrosion), du réservoir (ouvert ou pressurisé) et de la précision voulue.</p>
+  <div class="meth">
+    <div>
+      <div class="tabs" id="tabs"></div>
+      <div id="mbody"></div>
+    </div>
+    <div class="calc">
+      <h3>Calculateur hydrostatique</h3>
+      <p style="margin:0;color:#a9bac6;font-size:15px">Réservoir ouvert : P = densité relative × 9,81 × h (kPa, h en mètres).</p>
+      <div class="g2">
+        <label>Hauteur de liquide (m)<input id="cH" type="number" step="0.01" value="1.5" inputmode="decimal"></label>
+        <label>Densité relative (eau = 1)<input id="cSG" type="number" step="0.01" value="1" inputmode="decimal"></label>
+        <label>Échelle basse LRV (m)<input id="cL" type="number" step="0.01" value="0" inputmode="decimal"></label>
+        <label>Échelle haute URV (m)<input id="cU" type="number" step="0.01" value="3" inputmode="decimal"></label>
+      </div>
+      <div class="res">
+        <div><span>Pression</span><b id="rP">14,7 kPa</b></div>
+        <div><span>Niveau</span><b id="rPc">50 %</b></div>
+        <div><span>Sortie LT</span><b id="rI">12,0 mA</b></div>
+      </div>
+      <p id="cNote" style="margin:0;font-size:14px;color:#a9bac6"></p>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.conv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:start}
+.scale{position:relative;height:64px;margin:26px 0 8px;border-radius:8px;background:linear-gradient(90deg,var(--bad) 0 6%,var(--waterl) 6% 94%,var(--bad) 94%)}
+.scale .cur{position:absolute;top:-10px;bottom:-10px;width:4px;background:var(--sig);border-radius:2px;transform:translateX(-2px);transition:left .2s}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);font-weight:600}
+.conv .sl input{accent-color:var(--water)}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:"Barlow Condensed",sans-serif;font-size:17px}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:860px){.conv{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="wrap">
+  <h2>Le signal 4-20 mA : convertir sans se tromper</h2>
+  <div class="conv">
+    <div>
+      <p class="lead" style="margin-bottom:.6em">Formules à connaître :</p>
+      <p style="font:600 22px/1.4 'Barlow Condensed',sans-serif;margin:0">I = 4 + 16 × (% / 100)<br>% = (I − 4) / 16 × 100<br>Niveau = LRV + % × (URV − LRV)</p>
+      <p>Le zéro est « vivant » : 4 mA et non 0 mA. Un courant sous environ 3,8 mA ou au-dessus de 20,5 mA signale un défaut (fil coupé, court-circuit, transmetteur en alarme — recommandation NAMUR NE 43).</p>
+    </div>
+    <div class="box">
+      <div class="sl"><label for="sI">Courant de boucle <output id="oI">12,00 mA</output></label><input type="range" id="sI" min="0" max="24" step="0.05" value="12"></div>
+      <div class="scale" aria-hidden="true"><div class="cur" id="cur"></div></div>
+      <div class="ticks"><span>0 mA</span><span>4 mA = 0 %</span><span>12 mA = 50 %</span><span>20 mA = 100 %</span><span>24</span></div>
+      <p id="convTxt" style="font-size:18px;font-weight:600;margin:14px 0 8px"></p>
+      <div class="scroll"><table>
+        <thead><tr><th>%</th><th>mA</th><th>kPa (I/P)</th><th>psi</th></tr></thead>
+        <tbody id="tbl"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.gl td:first-child{font:700 19px "Barlow Condensed",sans-serif;color:var(--sig);white-space:nowrap}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.act p{margin:.4em 0}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div>
+    <h2>Lexique ISA de la boucle</h2>
+    <p class="lead">Première lettre L = niveau (<i>Level</i>). Les lettres suivantes disent la fonction.</p>
+    <table class="gl stack"><thead><tr><th>Repère</th><th>Nom</th><th>Rôle</th></tr></thead><tbody id="gl"></tbody></table>
+  </div>
+  <div class="act">
+    <h2>Action directe ou inverse ?</h2>
+    <p><b>Action directe</b> : la sortie CO augmente quand la PV augmente. <b>Action inverse</b> : la sortie augmente quand la PV diminue.</p>
+    <p><b>Vanne sur l'entrée</b> (comme dans le simulateur) : si le niveau baisse, il faut ouvrir pour remplir → <b>action inverse</b>.</p>
+    <p><b>Vanne ou pompe sur la sortie</b> : si le niveau monte, il faut ouvrir pour vider → <b>action directe</b>.</p>
+    <p>Il faut aussi tenir compte de la position de sécurité de la vanne : <b>FC</b> (fermée sur manque d'air) ou <b>FO</b> (ouverte sur manque d'air). Une vanne FO inverse le sens de l'actionneur, donc souvent l'action du régulateur.</p>
+    <h3 style="margin-top:1em">Réglage P et I en niveau</h3>
+    <p>Le <b>P seul</b> laisse un écart permanent (statisme) dès que la demande change. Pousse Ti à « P seul » dans le simulateur puis ouvre la vanne de sortie : le niveau se stabilise sous la consigne. L'<b>intégrale</b> élimine cet écart. Trop de gain ou une intégrale trop rapide font osciller le niveau.</p>
+  </div>
+</div></section>
+
+<style>
+.quiz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.q{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px}
+.q p{margin:0 0 10px;font-weight:600}
+.q .opts{display:grid;gap:8px}
+.q .btn{text-align:left;font-weight:500}
+.q .btn.good{border-color:var(--ok);background:var(--goodbg)}
+.q .btn.wrong{border-color:var(--bad);background:var(--wrongbg)}
+.q .ex{margin-top:10px;font-size:15px;color:var(--soft)}
+@media(max-width:760px){.quiz{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Vérifie ta compréhension <span id="score" style="color:var(--sig)"></span></h2>
+  <div class="quiz" id="quiz"></div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fr=(v,d=1)=>v.toFixed(d).replace('.',',');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ---------- Rôles des instruments ---------- */
+const ROLES={
+ LT:['LT-101 — Transmetteur de niveau','Instrument de terrain (cercle sans ligne). Il mesure la pression au fond du réservoir et la convertit en 4-20 mA proportionnel au niveau. Ici : échelle 0-100 % = 4-20 mA.','Vérifier : alimentation 24 V c.c. de la boucle, étalonnage du zéro (LRV) et de l\'échelle (URV).'],
+ LIC:['LIC-101 — Indicateur-régulateur de niveau','Instrument monté au tableau ou dans le système de commande (cercle avec ligne). Il affiche la PV, compare à la consigne SP et calcule la sortie CO avec les actions P et I.','En manuel, l\'opérateur fixe la CO lui-même ; en automatique, c\'est l\'algorithme PI qui décide.'],
+ LY:['LY-101 — Convertisseur I/P','Transforme le signal électrique 4-20 mA du régulateur en signal pneumatique 20-100 kPa (3-15 psi) pour l\'actionneur de la vanne.','Il a besoin d\'une alimentation d\'air d\'instrument propre et sèche (environ 140 kPa).'],
+ LV:['LV-101 — Vanne de régulation','Élément final de commande. Son actionneur à membrane ouvre la vanne selon la pression reçue. FC = fermée sur manque d\'air : en cas de panne, le réservoir arrête de se remplir (sécurité contre le débordement).','Le pourcentage affiché est l\'ouverture réelle ; elle suit la CO avec un petit retard.'],
+ HV:['HV-102 — Vanne manuelle de sortie','Vanne à main (Hand Valve). Elle représente la demande du procédé en aval. Quand on l\'ouvre, le débit de sortie augmente : c\'est une perturbation que le régulateur doit compenser.','Le débit de sortie dépend aussi du niveau : plus il y a de liquide, plus la pression pousse le liquide dehors.'],
+ LAH:['LAH / LAL — Alarmes de niveau','Alarme haute (90 %) et alarme basse (10 %) générées à partir de la PV. Dans une vraie installation, on ajoute souvent des interrupteurs indépendants LSHH / LSLL pour la sécurité (arrêt de pompe, fermeture de vanne).','Une alarme avertit l\'opérateur ; un interrupteur de sécurité agit directement.']
+};
+function showRole(k){const r=ROLES[k];$('role').innerHTML=`<h3>${r[0]}</h3><p>${r[1]}</p><p style="color:var(--soft)">${r[2]}</p>`;
+ document.querySelectorAll('.ig').forEach(g=>g.classList.toggle('sel',g.dataset.k===k));}
+document.querySelectorAll('.ig').forEach(g=>{g.addEventListener('click',()=>{showRole(g.dataset.k);const r=$('role').getBoundingClientRect();if(r.top>innerHeight||r.bottom<0)$('role').scrollIntoView({behavior:'smooth',block:'nearest'});});});
+showRole('LT');
+
+/* ---------- Simulation ---------- */
+const S={h:50,pv:50,valve:34,co:34,I:0,sp:50,hv:50,kp:2,ti:10,auto:true,inv:true,run:true,spd:1,t:0,hist:[],last:0};
+function tiVal(){return S.ti>60?Infinity:S.ti}
+function reset(){Object.assign(S,{h:50,pv:50,sp:50,hv:50,kp:2,ti:10,auto:true,inv:true,t:0,hist:[]});
+ const e=0;S.co=S.valve=4*0+3*Math.sqrt(.5)*.5/4*100;S.I=S.co;
+ for(let t=-30;t<=0;t+=.5)S.hist.push({t,pv:50,sp:50,co:S.co});$('sSP').value=50;$('sHV').value=50;$('sKp').value=2;$('sTi').value=10;$('sCO').value=Math.round(S.co);syncUI();}
+function step(dt){
+ // vanne : retard du 1er ordre (tau 1,5 s)
+ S.valve+=(S.co-S.valve)*Math.min(1,dt/1.5);
+ const qin=4*S.valve/100, qout=3*Math.sqrt(Math.max(S.h,0)/100)*S.hv/100;
+ S.h=clamp(S.h+(qin-qout)*dt,0,100);
+ S.pv+=(S.h+(Math.random()-.5)*.6-S.pv)*Math.min(1,dt/0.4);
+ if(S.auto){
+  const e=S.inv?S.sp-S.pv:S.pv-S.sp, Ti=tiVal();
+  const dI=isFinite(Ti)?S.kp*e*dt/Ti:0;
+  let co=S.kp*e+S.I+dI;
+  if(co>100||co<0){co=clamp(co,0,100)}else S.I+=dI;
+  if(!isFinite(Ti))S.I=S.I; // P seul : biais figé
+  S.co=co;
+ }
+ S.t+=dt;
+}
+function bumpless(){const e=S.inv?S.sp-S.pv:S.pv-S.sp;S.I=S.co-S.kp*e;}
+
+function coach(){
+ let m;const e=S.sp-S.pv;
+ if(S.h>=99.9)m='Débordement ! Le réservoir est plein. Vérifie le mode et l\'action du régulateur.';
+ else if(S.h<=0.1)m='Réservoir vide : la pompe en aval risquerait de tourner à sec (protection LSLL).';
+ else if(!S.auto)m='Mode manuel : c\'est toi le régulateur. Bouge la sortie CO jusqu\'à ce que le niveau ne bouge plus (débit entrant = débit sortant).';
+ else if(!S.inv)m='Action directe avec une vanne sur l\'entrée : quand le niveau baisse, le régulateur ferme la vanne. La boucle s\'emballe — reviens en action inverse.';
+ else if(S.co>=99.5||S.co<=0.5)m='La sortie est saturée ('+(S.co>50?'100':'0')+' %) : la vanne ne peut pas en faire plus. La demande dépasse la capacité de l\'alimentation.';
+ else if(!isFinite(tiVal())&&Math.abs(e)>1.5)m='P seul : il reste un écart permanent (statisme) de '+fr(Math.abs(e))+' %. Remets un temps intégral pour l\'éliminer.';
+ else if(Math.abs(e)<1.5)m='Le niveau suit la consigne. Essaie une perturbation ou change la consigne pour voir la réaction.';
+ else m='Le régulateur corrige un écart de '+fr(e)+' % : il '+(e>0?'ouvre':'ferme')+' la vanne d\'entrée.';
+ if($('coach').textContent!==m)$('coach').textContent=m;
+}
+let fT=0;
+function render(){
+ const mA=4+16*S.pv/100;
+ $('rPV').textContent=fr(S.pv)+' %';$('rmA').textContent=fr(mA,2)+' mA';$('rCO').textContent=Math.round(S.co)+' %';
+ const wy=345-262*S.h/100;$('water').setAttribute('y',wy);$('water').setAttribute('height',345-wy);
+ const sy=345-262*S.sp/100;$('spl').setAttribute('y1',sy);$('spl').setAttribute('y2',sy);$('spt').setAttribute('y',sy-5);
+ const lt=$('lvltxt');lt.textContent=Math.round(S.h)+' %';lt.setAttribute('y',Math.min(335,Math.max(wy+30,120)));
+ lt.style.fill=S.h<12?'var(--ink)':'#fff';
+ $('lvv').textContent=Math.round(S.valve)+' %';$('hvv').textContent=Math.round(S.hv)+' %';
+ $('ltmA').textContent=fr(mA)+' mA';$('covtxt').textContent='CO '+Math.round(S.co)+' % · '+fr(4+16*S.co/100)+' mA';
+ $('licmode').textContent=S.auto?'AUTO':'MAN';
+ const qin=4*S.valve/100,qout=3*Math.sqrt(S.h/100)*S.hv/100;
+ [['fin',qin],['fout',qout]].forEach(([id,q])=>{const p=$(id);p.style.opacity=q>.03?1:0;p.style.animationDuration=(q>.03?clamp(1.6/q,.3,6):1)+'s'});
+ $('lL').classList.toggle('lit',S.pv<10);$('lH').classList.toggle('lit',S.pv>90);
+ if(!S.auto){$('sCO').value=Math.round(S.co);}
+ $('oCO').textContent=Math.round(S.co)+' %';
+}
+function loop(ts){
+ const real=Math.min(.1,(ts-(S.last||ts))/1000);S.last=ts;
+ if(S.run){let dt=real*S.spd;while(dt>0){const d=Math.min(.05,dt);step(d);dt-=d;}
+  if(!S.hist.length||S.t-S.hist[S.hist.length-1].t>=.25){S.hist.push({t:S.t,pv:S.pv,sp:S.sp,co:S.co});while(S.hist.length&&S.t-S.hist[0].t>120)S.hist.shift();}
+  render();if((fT+=real)>.4){fT=0;coach();}drawTrend();}
+ requestAnimationFrame(loop);
+}
+/* ---------- Tendance ---------- */
+const cv=$('cv');const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
+function drawTrend(){
+ const W=cv.clientWidth,H=cv.clientHeight,dpr=window.devicePixelRatio||1;if(!W)return;
+ if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+ const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+ const col=n=>{probe.style.color='var('+n+')';return getComputedStyle(probe).color};
+ const L=34,R=8,T=8,B=22,pw=W-L-R,ph=H-T-B;
+ c.font='12px Barlow,sans-serif';c.fillStyle=col('--soft');c.strokeStyle=col('--line');c.lineWidth=1;
+ [0,25,50,75,100].forEach(v=>{const y=T+ph*(1-v/100);c.beginPath();c.moveTo(L,y);c.lineTo(W-R,y);c.stroke();c.fillText(v+'%',2,y+4)});
+ const span=Math.min(120,S.t+30),t0=S.t-span,x=t=>L+pw*(t-t0)/span;
+ c.fillText('−'+Math.round(span)+' s',L,H-5);c.textAlign='right';c.fillText('maintenant',W-R,H-5);c.textAlign='left';
+ const line=(k,color,w,dash)=>{c.strokeStyle=color;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();S.hist.forEach((p,i)=>{const X=x(p.t),Y=T+ph*(1-p[k]/100);i?c.lineTo(X,Y):c.moveTo(X,Y)});c.stroke();c.setLineDash([])};
+ line('co',col('--soft'),2,[5,4]);line('sp',col('--sig'),2.5);line('pv',col('--water'),3.5);
+}
+if(window.ResizeObserver){const ro=new ResizeObserver(drawTrend);ro.observe(cv);}window.addEventListener('resize',drawTrend);
+
+/* ---------- Contrôles ---------- */
+function syncUI(){
+ $('bMan').classList.toggle('on',!S.auto);$('bAuto').classList.toggle('on',S.auto);
+ $('bInv').classList.toggle('on',S.inv);$('bDir').classList.toggle('on',!S.inv);
+ $('sCO').disabled=S.auto;$('wCO').classList.toggle('dis',S.auto);
+ $('oSP').textContent=S.sp+' %';$('oHV').textContent=S.hv+' %';$('oKp').textContent=fr(S.kp);
+ $('oTi').textContent=isFinite(tiVal())?S.ti+' s':'∞ (P seul)';
+}
+$('bMan').onclick=()=>{S.auto=false;$('sCO').value=Math.round(S.co);syncUI()};
+$('bAuto').onclick=()=>{if(!S.auto){S.auto=true;bumpless()}syncUI()};
+$('bInv').onclick=()=>{if(!S.inv){S.inv=true;bumpless()}syncUI()};
+$('bDir').onclick=()=>{if(S.inv){S.inv=false;bumpless()}syncUI()};
+$('sSP').oninput=e=>{S.sp=+e.target.value;syncUI()};
+$('sCO').oninput=e=>{S.co=+e.target.value};
+$('sHV').oninput=e=>{S.hv=+e.target.value;syncUI()};
+$('sKp').oninput=e=>{const old=S.kp;S.kp=+e.target.value;if(S.auto)bumpless();syncUI()};
+$('sTi').oninput=e=>{S.ti=+e.target.value;syncUI()};
+$('bStep').onclick=()=>{S.hv=Math.min(100,S.hv+25);$('sHV').value=S.hv;syncUI()};
+$('bPause').onclick=()=>{S.run=!S.run;$('bPause').textContent=S.run?'Pause':'Reprendre'};
+$('bSpd').onclick=()=>{S.spd=S.spd===1?4:1;$('bSpd').textContent='Vitesse ×'+S.spd};
+$('bReset').onclick=reset;
+reset();requestAnimationFrame(loop);
+
+/* ---------- Méthodes de mesure ---------- */
+const M=[
+ ['Pression différentielle','Hydrostatique (pression / ΔP)','P = ρ · g · h','Le poids de la colonne de liquide crée une pression au fond, proportionnelle à la hauteur. Réservoir ouvert : le côté basse pression (BP) du transmetteur est ouvert à l\'atmosphère. Réservoir fermé ou pressurisé : le côté BP est raccordé au haut du réservoir (jambe sèche, ou jambe humide remplie de liquide) pour annuler la pression du gaz. Si le transmetteur est plus bas que la prise, on corrige par une élévation ou une suppression du zéro. Le système à bulles (barboteur) mesure la même pression avec une purge d\'air.',['Méthode la plus répandue, robuste et économique','Fonctionne avec presque tous les liquides'],['Dépend de la densité : si elle change, la mesure est fausse','Prises de pression qui peuvent se boucher']],
+ ['Flotteur et plongeur','Flotteur / plongeur (déplaceur)','Poussée = ρ · g · V immergé','Le flotteur suit la surface du liquide (chaîne, bras, ou aimant qui actionne des contacts). Le plongeur, lui, reste presque fixe : plus il est immergé, plus il perd de poids apparent (Archimède). Un tube de torsion ou un ressort convertit cette force en signal.',['Principe simple, facile à comprendre et à vérifier','Plongeur bien adapté aux interfaces entre deux liquides'],['Pièces mobiles : usure, encrassement','Dépend aussi de la densité (plongeur)']],
+ ['Ultrason','Ultrasons (sans contact)','d = v · t / 2','Le capteur, monté au-dessus, émet une impulsion sonore qui rebondit sur la surface. Le temps aller-retour donne la distance ; niveau = hauteur du réservoir − distance. La vitesse du son dans l\'air (≈ 343 m/s à 20 °C) varie avec la température, d\'où une compensation intégrée.',['Aucun contact avec le liquide (corrosif, sale)','Installation simple sur le dessus'],['Perturbé par la mousse, la vapeur, la poussière, la turbulence','Zone morte près du capteur']],
+ ['Radar','Radar (ondes libres ou guidées)','d = c · t / 2','Même principe que l\'ultrason, mais avec des micro-ondes qui voyagent à la vitesse de la lumière. Le radar à onde guidée (TDR) envoie l\'impulsion le long d\'une tige ou d\'un câble plongé dans le liquide.',['Peu influencé par la température, la pression et la vapeur','Très précis, s\'utilise sur liquides et solides'],['Plus coûteux','Le liquide doit réfléchir l\'onde (constante diélectrique suffisante)']],
+ ['Capacitif','Capacitif','C = ε · A / d','La sonde et la paroi du réservoir (ou une 2e électrode) forment un condensateur. Le liquide a une constante diélectrique différente de l\'air : quand le niveau monte, la capacité augmente.',['Aucune pièce mobile','Bon pour petits réservoirs et détection de point'],['Sensible aux dépôts sur la sonde','Il faut étalonner selon le liquide']],
+ ['Interrupteurs','Interrupteurs de niveau (LSH, LSL)','Tout ou rien (contact NO / NF)','Ils ne mesurent pas un niveau continu : ils changent d\'état à un point précis. Exemples : flotteur à bascule, fourche vibrante, sonde de conductivité. On les utilise pour les alarmes, la protection des pompes (marche à sec) et les arrêts de sécurité.',['Simples, fiables, peu coûteux','Indépendants du régulateur : bonne sécurité'],['Une seule information par interrupteur','Ne permettent pas la régulation continue']]
+];
+let mi=0;
+function drawM(){
+ $('tabs').innerHTML=M.map((m,i)=>`<button class="btn ${i===mi?'on':''}" data-i="${i}">${m[0]}</button>`).join('');
+ const m=M[mi];
+ $('mbody').innerHTML=`<h3>${m[1]}</h3><p class="f">${m[2]}</p><p>${m[3]}</p><div class="pc"><div><h3>Avantages</h3><ul>${m[4].map(x=>`<li>${x}</li>`).join('')}</ul></div><div><h3>Limites</h3><ul>${m[5].map(x=>`<li>${x}</li>`).join('')}</ul></div></div>`;
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){mi=+b.dataset.i;drawM()}});
+drawM();
+
+/* ---------- Calculateur hydrostatique ---------- */
+function calc(){
+ const h=parseFloat($('cH').value)||0,sg=parseFloat($('cSG').value)||0,l=parseFloat($('cL').value)||0,u=parseFloat($('cU').value)||0;
+ const P=sg*9.81*h;$('rP').textContent=fr(P)+' kPa';
+ if(u<=l){$('rPc').textContent='—';$('rI').textContent='—';$('cNote').textContent='L\'échelle haute doit être plus grande que l\'échelle basse.';return;}
+ const pc=(h-l)/(u-l)*100,I=4+16*pc/100;
+ $('rPc').textContent=fr(pc,0)+' %';$('rI').textContent=fr(I)+' mA';
+ $('cNote').textContent=`Étalonnage du LT : ${fr(sg*9.81*l,2)} kPa = 4 mA, ${fr(sg*9.81*u,2)} kPa = 20 mA.`+(pc<0||pc>100?' Le niveau est hors de l\'échelle : le signal sature.':'');
+}
+['cH','cSG','cL','cU'].forEach(id=>$(id).addEventListener('input',calc));calc();
+
+/* ---------- Convertisseur 4-20 ---------- */
+$('tbl').innerHTML=[0,25,50,75,100].map(p=>`<tr><td class="n">${p} %</td><td class="n">${fr(4+16*p/100)} mA</td><td class="n">${fr(20+80*p/100,0)} kPa</td><td class="n">${fr(3+12*p/100)} psi</td></tr>`).join('');
+function conv(){
+ const I=+$('sI').value;$('oI').textContent=fr(I,2)+' mA';$('cur').style.left=(I/24*100)+'%';
+ const p=(I-4)/16*100;
+ $('convTxt').textContent=I<3.8?'Défaut : courant trop bas (fil coupé ou transmetteur hors tension).':I>20.5?'Défaut : courant trop haut (court-circuit ou alarme haute du transmetteur).':`${fr(I,2)} mA = ${fr(clamp(p,0,100))} % de l'échelle.`;
+ $('convTxt').style.color=(I<3.8||I>20.5)?'var(--bad)':'var(--ink)';
+}
+$('sI').addEventListener('input',conv);conv();
+
+/* ---------- Lexique ---------- */
+const G=[['LT','Transmetteur de niveau','Mesure et envoie le signal 4-20 mA'],['LI','Indicateur de niveau','Affiche la valeur, sans réguler'],['LIC','Indicateur-régulateur','Affiche, compare à SP et commande la vanne'],['LY','Relais / convertisseur','Ici convertisseur I/P (courant → pression)'],['LV','Vanne de niveau','Élément final de commande'],['LG','Jauge (verre) de niveau','Lecture visuelle locale, sans signal'],['LSH / LSL','Interrupteur haut / bas','Contact tout ou rien à un point fixe'],['LAH / LAL','Alarme haute / basse','Avertit l\'opérateur'],['HV','Vanne manuelle','Actionnée à la main'],['FC / FO','Fermée / ouverte sur manque d\'air','Position de sécurité de la vanne']];
+$('gl').innerHTML=G.map(g=>`<tr><td>${g[0]}</td><td>${g[1]}</td><td>${g[2]}</td></tr>`).join('');
+
+/* ---------- Quiz ---------- */
+const Q=[
+ ['Un LT étalonné de 0 à 200 cm envoie 12 mA. Quel est le niveau ?',['50 cm','100 cm','120 cm','150 cm'],1,'12 mA = (12−4)/16 = 50 % de l\'échelle, donc 50 % de 200 cm = 100 cm.'],
+ ['Le niveau est à 25 % de l\'échelle. Quel courant envoie le LT ?',['6 mA','5 mA','8 mA','10 mA'],2,'I = 4 + 16 × 0,25 = 8 mA.'],
+ ['La vanne de régulation est sur l\'entrée du réservoir. Quelle action doit avoir le régulateur ?',['Directe','Inverse','Peu importe','Dérivée'],1,'Si le niveau baisse, la sortie doit augmenter pour ouvrir la vanne : action inverse.'],
+ ['Le régulateur lit 2,5 mA venant du LT. Que conclus-tu ?',['Le réservoir est vide','Le niveau est à −9 %','Il y a un défaut dans la boucle','Le niveau est à 2,5 %'],2,'Sous environ 3,8 mA, ce n\'est pas une mesure valide : fil coupé, perte d\'alimentation ou transmetteur défectueux.'],
+ ['Réservoir ouvert rempli d\'eau sur 2 m. Pression au fond ?',['2 kPa','9,81 kPa','19,6 kPa','200 kPa'],2,'P = 1 × 9,81 × 2 ≈ 19,6 kPa.'],
+ ['Quel instrument transforme le 4-20 mA en 20-100 kPa pour l\'actionneur ?',['LT','LY (I/P)','LSH','LG'],1,'Le LY-101 est le convertisseur courant-pression.'],
+ ['Avec un régulateur P seul, que se passe-t-il quand la demande en sortie augmente ?',['Le niveau revient exactement à SP','Il reste un écart permanent','La vanne se ferme','Le LT sature'],1,'L\'action proportionnelle laisse un statisme ; l\'intégrale sert à l\'éliminer.'],
+ ['Pourquoi utilise-t-on 4 mA plutôt que 0 mA pour 0 % ?',['Pour économiser l\'énergie','Pour détecter une coupure de fil et alimenter le transmetteur','Parce que c\'est plus précis','Pour la compatibilité 0-10 V'],1,'Le zéro vivant permet de distinguer 0 % d\'un fil coupé, et le transmetteur 2 fils s\'alimente avec ce courant minimal.']
+];
+const ans={};
+function drawQ(){
+ $('quiz').innerHTML=Q.map((q,i)=>`<div class="q"><p>${i+1}. ${q[0]}</p><div class="opts">${q[1].map((o,j)=>{let c='';if(i in ans){if(j===q[2])c='good';else if(j===ans[i])c='wrong';}return `<button class="btn ${c}" data-q="${i}" data-o="${j}" ${i in ans?'disabled':''}>${o}</button>`}).join('')}</div>${i in ans?`<div class="ex">${ans[i]===q[2]?'Bonne réponse. ':'Pas tout à fait. '}${q[3]}</div>`:''}</div>`).join('');
+ const n=Object.keys(ans).length,ok=Object.entries(ans).filter(([i,v])=>Q[i][2]===v).length;
+ $('score').textContent=n?`— ${ok} / ${n}`:'';
+}
+$('quiz').addEventListener('click',e=>{const b=e.target.closest('button[data-q]');if(!b)return;ans[+b.dataset.q]=+b.dataset.o;drawQ()});
+drawQ();
+}
+</script>
+</body>
+</html>
